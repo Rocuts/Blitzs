@@ -1,23 +1,44 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, CardContent, Button, Input, Select, Badge, Toggle, useToast } from "@/components/ui";
 import { AIInsightSidebar } from "@/components/ai";
 import { SECTORS, REGIONS } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, safeParseNumber } from "@/lib/utils";
 import { investmentOpportunitySchema, getFieldError } from "@/lib/validations";
-import { investmentApi, aiApi } from "@/services";
-import { currentUser } from "@/data";
+import { investmentApi, aiApi, documentService } from "@/services";
+import { useAuth } from "@/components/providers/AuthProvider";
 import type { AIInsight } from "@/types";
+import type { DocumentType } from "@/types/database";
 import type { z } from "zod";
 
 type FormErrors = z.ZodFormattedError<z.infer<typeof investmentOpportunitySchema>>;
 
+// Helper to detect document type from file
+function detectDocumentType(fileName: string): DocumentType {
+  const lower = fileName.toLowerCase();
+  if (lower.includes("pitch") || lower.includes("deck")) return "pitch_deck";
+  if (lower.includes("financial") || lower.includes("projection")) return "financial_report";
+  if (lower.includes("legal") || lower.includes("contract") || lower.includes("agreement")) return "legal";
+  if (lower.includes("audit")) return "audit";
+  if (lower.includes("prospectus")) return "prospectus";
+  return "other";
+}
+
+interface UploadedFileInfo {
+  file: File;
+  name: string;
+  size: string;
+  status: "pending" | "uploading" | "uploaded" | "failed";
+  error?: string;
+}
+
 export default function NewOpportunityPage() {
   const router = useRouter();
-  const { success, error: showError, info } = useToast();
+  const { profile } = useAuth();
+  const { success, error: showError, info, warning } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
@@ -41,9 +62,12 @@ export default function NewOpportunityPage() {
   const [aiConfidence, setAiConfidence] = useState<number | null>(null);
   const [insights, setInsights] = useState<AIInsight[]>([]);
 
-  const [uploadedFiles, setUploadedFiles] = useState<{ name: string; size: string }[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFileInfo[]>([]);
+  const [isUploadingFiles, setIsUploadingFiles] = useState(false);
 
-  const updateField = (field: string, value: unknown) => {
+  type FormData = typeof formData;
+
+  const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     // Clear field error when user types
     if (errors) {
@@ -65,12 +89,43 @@ export default function NewOpportunityPage() {
     const files = e.target.files;
     if (!files) return;
 
-    const newFiles = Array.from(files).map(file => ({
-      name: file.name,
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-    }));
+    const maxSize = 25 * 1024 * 1024; // 25MB
+    const allowedTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ];
 
-    setUploadedFiles(prev => [...prev, ...newFiles]);
+    const newFiles: UploadedFileInfo[] = [];
+
+    Array.from(files).forEach(file => {
+      if (file.size > maxSize) {
+        warning("File too large", `"${file.name}" exceeds 25MB limit`);
+        return;
+      }
+      if (!allowedTypes.includes(file.type)) {
+        warning("Invalid file type", `"${file.name}" must be PDF, DOC, DOCX, XLS, or XLSX`);
+        return;
+      }
+
+      newFiles.push({
+        file,
+        name: file.name,
+        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        status: "pending",
+      });
+    });
+
+    if (newFiles.length > 0) {
+      setUploadedFiles(prev => [...prev, ...newFiles]);
+    }
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const removeFile = (index: number) => {
@@ -129,17 +184,61 @@ export default function NewOpportunityPage() {
 
     setIsSubmitting(true);
     try {
-      const result = await investmentApi.submit({ ...formData, documents: uploadedFiles.map(f => f.name) });
-      if (result.success) {
-        success("Opportunity submitted", "Your investment opportunity is now under review");
-        router.push("/opportunities");
-      } else {
+      // First, create the investment
+      const result = await investmentApi.submit({ ...formData });
+      if (!result.success || !result.data) {
         showError("Submission failed", result.error?.message || "Unable to submit opportunity");
+        return;
       }
+
+      const investmentId = result.data.id;
+
+      // Then upload any documents
+      if (uploadedFiles.length > 0) {
+        setIsUploadingFiles(true);
+
+        // Update all files to uploading status
+        setUploadedFiles(prev => prev.map(f => ({ ...f, status: "uploading" as const })));
+
+        const filesToUpload = uploadedFiles.map(f => ({
+          file: f.file,
+          type: detectDocumentType(f.name),
+        }));
+
+        const uploadResult = await documentService.uploadMultiple(investmentId, filesToUpload);
+
+        if (uploadResult.data) {
+          const { uploaded, failed } = uploadResult.data;
+
+          // Update file statuses
+          setUploadedFiles(prev => prev.map(f => {
+            const wasUploaded = uploaded.some(u => u.name === f.name);
+            const failInfo = failed.find(fail => fail.name === f.name);
+            return {
+              ...f,
+              status: wasUploaded ? "uploaded" as const : "failed" as const,
+              error: failInfo?.error,
+            };
+          }));
+
+          if (failed.length > 0) {
+            warning(
+              "Some files failed to upload",
+              `${failed.length} of ${uploadedFiles.length} files could not be uploaded. They can be added later.`
+            );
+          }
+        }
+
+        setIsUploadingFiles(false);
+      }
+
+      success("Opportunity submitted", "Your investment opportunity is now under review");
+      router.push("/opportunities");
     } catch {
       showError("Submission error", "Failed to submit opportunity");
     } finally {
       setIsSubmitting(false);
+      setIsUploadingFiles(false);
     }
   };
 
@@ -148,7 +247,7 @@ export default function NewOpportunityPage() {
       <Header
         title="New Investment Opportunity"
         subtitle="AI-Powered Evaluation Protocol • Draft Mode"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        userName={profile ? `${profile.first_name} ${profile.last_name}` : "User"}
         breadcrumbs={[
           { label: "Opportunities", href: "/opportunities" },
           { label: "New Opportunity" },
@@ -271,7 +370,7 @@ export default function NewOpportunityPage() {
                     label="Total Capital Requested"
                     type="number"
                     value={formData.targetAmount || ""}
-                    onChange={(e) => updateField("targetAmount", Number(e.target.value) || 0)}
+                    onChange={(e) => updateField("targetAmount", safeParseNumber(e.target.value))}
                     icon="attach_money"
                     placeholder="2,500,000"
                     error={getFieldError(errors, "targetAmount")}
@@ -280,7 +379,7 @@ export default function NewOpportunityPage() {
                     label="Valuation Cap"
                     type="number"
                     value={formData.valuationCap || ""}
-                    onChange={(e) => updateField("valuationCap", Number(e.target.value) || 0)}
+                    onChange={(e) => updateField("valuationCap", safeParseNumber(e.target.value))}
                     icon="attach_money"
                     placeholder="15,000,000"
                     error={getFieldError(errors, "valuationCap")}
@@ -292,7 +391,7 @@ export default function NewOpportunityPage() {
                     label="Current Revenue (ARR)"
                     type="number"
                     value={formData.currentRevenue || ""}
-                    onChange={(e) => updateField("currentRevenue", Number(e.target.value) || 0)}
+                    onChange={(e) => updateField("currentRevenue", safeParseNumber(e.target.value))}
                     icon="attach_money"
                     placeholder="1,200,000"
                   />
@@ -300,7 +399,7 @@ export default function NewOpportunityPage() {
                     label="Monthly Burn Rate"
                     type="number"
                     value={formData.monthlyBurn || ""}
-                    onChange={(e) => updateField("monthlyBurn", Number(e.target.value) || 0)}
+                    onChange={(e) => updateField("monthlyBurn", safeParseNumber(e.target.value))}
                     icon="attach_money"
                     placeholder="85,000"
                   />
@@ -322,7 +421,7 @@ export default function NewOpportunityPage() {
                     max="10"
                     step="0.5"
                     value={formData.expectedROI}
-                    onChange={(e) => updateField("expectedROI", Number(e.target.value))}
+                    onChange={(e) => updateField("expectedROI", safeParseNumber(e.target.value, 2.5))}
                     className="w-full h-2 bg-background-tertiary rounded-lg appearance-none cursor-pointer accent-accent"
                     aria-labelledby="roi-label"
                     aria-valuemin={1}
@@ -375,25 +474,48 @@ export default function NewOpportunityPage() {
                       <div
                         key={i}
                         role="listitem"
-                        className="flex items-center justify-between p-3 rounded-lg bg-background-tertiary"
+                        className={cn(
+                          "flex items-center justify-between p-3 rounded-lg",
+                          file.status === "failed" ? "bg-danger/10 border border-danger/20" : "bg-background-tertiary"
+                        )}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="material-symbols-outlined text-accent text-[20px]" aria-hidden="true">
-                            description
+                          <span
+                            className={cn(
+                              "material-symbols-outlined text-[20px]",
+                              file.status === "uploading" && "animate-spin text-accent",
+                              file.status === "uploaded" && "text-success",
+                              file.status === "failed" && "text-danger",
+                              file.status === "pending" && "text-accent"
+                            )}
+                            aria-hidden="true"
+                          >
+                            {file.status === "uploading" ? "progress_activity" :
+                             file.status === "uploaded" ? "check_circle" :
+                             file.status === "failed" ? "error" :
+                             "description"}
                           </span>
                           <div>
                             <p className="text-sm font-medium text-foreground">{file.name}</p>
-                            <p className="text-xs text-foreground-muted">{file.size}</p>
+                            <p className="text-xs text-foreground-muted">
+                              {file.status === "uploading" ? "Uploading..." :
+                               file.status === "uploaded" ? "Uploaded" :
+                               file.status === "failed" ? (file.error || "Upload failed") :
+                               file.size}
+                            </p>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => removeFile(i)}
-                          className="text-foreground-muted hover:text-danger transition-colors"
-                          aria-label={`Remove ${file.name}`}
-                        >
-                          <span className="material-symbols-outlined text-[20px]">close</span>
-                        </button>
+                        {file.status === "pending" && (
+                          <button
+                            type="button"
+                            onClick={() => removeFile(i)}
+                            className="text-foreground-muted hover:text-danger transition-colors"
+                            aria-label={`Remove ${file.name}`}
+                            disabled={isSubmitting}
+                          >
+                            <span className="material-symbols-outlined text-[20px]">close</span>
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

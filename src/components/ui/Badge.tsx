@@ -37,6 +37,7 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
       >
         {dot && (
           <span
+            aria-hidden="true"
             className={cn(
               "w-1.5 h-1.5 rounded-full",
               variant === "success" && "bg-success",
@@ -49,7 +50,7 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
           />
         )}
         {icon && (
-          <span className="material-symbols-outlined text-[14px]">{icon}</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">{icon}</span>
         )}
         {children}
       </span>

@@ -2,322 +2,34 @@
  * API Service Layer
  *
  * This module provides a centralized interface for all API calls.
- * Currently uses mock implementations but is structured for easy
- * backend integration.
+ * Now uses real Supabase implementations.
  */
 
-import { delay } from "@/lib/utils";
-import type { User, UserRole } from "@/types/user";
-import type { RegistrationFormData, LoginFormData, InvestmentOpportunityFormData } from "@/lib/validations";
+// Re-export types
+export type {
+  ApiResponse,
+  PaginatedResponse,
+  KYCStatusResponse,
+  AIInsight,
+  AIAnalysisResult,
+  AIDetailedAnalysis,
+  SearchResult,
+} from "./types";
 
-// ============================================
-// API Configuration
-// ============================================
+// Re-export KYCStatusResponse as KYCStatus for backward compatibility
+export type { KYCStatusResponse as KYCStatus } from "./types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+// Re-export services with original names for backward compatibility
+export { authService as authApi } from "./auth";
+export { kycService as kycApi } from "./kyc";
+export { investmentService as investmentApi } from "./investments";
+export { portfolioService as portfolioApi } from "./portfolio";
+export { proposalService as proposalApi } from "./proposals";
+export { auditService as auditApi } from "./audit";
 
-// Simulated network delay for realistic UX
-const MOCK_DELAY = 800;
-
-// ============================================
-// Response Types
-// ============================================
-
-export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code: string;
-    message: string;
-    details?: Record<string, string[]>;
-  };
-}
-
-export interface PaginatedResponse<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}
-
-// ============================================
-// Auth API
-// ============================================
-
-export const authApi = {
-  async register(data: RegistrationFormData): Promise<ApiResponse<{ user: User; token: string }>> {
-    await delay(MOCK_DELAY);
-
-    // Simulate email already exists check
-    if (data.email === "existing@example.com") {
-      return {
-        success: false,
-        error: {
-          code: "EMAIL_EXISTS",
-          message: "An account with this email already exists",
-          details: { email: ["This email is already registered"] },
-        },
-      };
-    }
-
-    // Mock successful registration
-    const user: User = {
-      id: `user_${Date.now()}`,
-      email: data.email,
-      firstName: data.firstName,
-      lastName: data.lastName,
-      role: data.role as UserRole,
-      createdAt: new Date().toISOString(),
-      verified: false,
-      organization: data.organization,
-    };
-
-    return {
-      success: true,
-      data: {
-        user,
-        token: `mock_token_${Date.now()}`,
-      },
-    };
-  },
-
-  async login(data: LoginFormData): Promise<ApiResponse<{ user: User; token: string }>> {
-    await delay(MOCK_DELAY);
-
-    // Mock credentials check
-    if (data.email === "demo@capitalinvest.com" && data.password === "Demo123!") {
-      return {
-        success: true,
-        data: {
-          user: {
-            id: "user_demo",
-            email: data.email,
-            firstName: "Demo",
-            lastName: "User",
-            role: "investor",
-            createdAt: "2024-01-01T00:00:00Z",
-            verified: true,
-            reputationScore: 85,
-            reputationLevel: "Gold",
-          },
-          token: `mock_token_${Date.now()}`,
-        },
-      };
-    }
-
-    return {
-      success: false,
-      error: {
-        code: "INVALID_CREDENTIALS",
-        message: "Invalid email or password",
-      },
-    };
-  },
-
-  async logout(): Promise<ApiResponse<void>> {
-    await delay(300);
-    return { success: true };
-  },
-
-  async getCurrentUser(): Promise<ApiResponse<User>> {
-    await delay(MOCK_DELAY);
-
-    // In a real app, this would validate the session token
-    return {
-      success: true,
-      data: {
-        id: "user_demo",
-        email: "alex@capitalinvest.com",
-        firstName: "Alex",
-        lastName: "Morgan",
-        role: "investor",
-        createdAt: "2024-01-01T00:00:00Z",
-        verified: true,
-        reputationScore: 92,
-        reputationLevel: "Gold",
-      },
-    };
-  },
-
-  async sendVerificationEmail(email: string): Promise<ApiResponse<void>> {
-    await delay(MOCK_DELAY);
-    return { success: true };
-  },
-
-  async verifyEmail(token: string): Promise<ApiResponse<void>> {
-    await delay(MOCK_DELAY);
-    return { success: true };
-  },
-
-  async requestPasswordReset(email: string): Promise<ApiResponse<void>> {
-    await delay(MOCK_DELAY);
-    return { success: true };
-  },
-
-  async resetPassword(token: string, newPassword: string): Promise<ApiResponse<void>> {
-    await delay(MOCK_DELAY);
-    return { success: true };
-  },
-};
-
-// ============================================
-// KYC API
-// ============================================
-
-export interface KYCStatus {
-  status: "pending" | "in_progress" | "verified" | "rejected";
-  documentVerified: boolean;
-  biometricVerified: boolean;
-  amlScreeningPassed: boolean;
-  rejectionReason?: string;
-  verifiedAt?: string;
-}
-
-export const kycApi = {
-  async getStatus(): Promise<ApiResponse<KYCStatus>> {
-    await delay(MOCK_DELAY);
-    return {
-      success: true,
-      data: {
-        status: "pending",
-        documentVerified: false,
-        biometricVerified: false,
-        amlScreeningPassed: false,
-      },
-    };
-  },
-
-  async uploadDocument(file: File, documentType: string): Promise<ApiResponse<{ documentId: string }>> {
-    await delay(MOCK_DELAY * 2);
-
-    // Simulate file validation
-    if (file.size > 5 * 1024 * 1024) {
-      return {
-        success: false,
-        error: {
-          code: "FILE_TOO_LARGE",
-          message: "File must be less than 5MB",
-        },
-      };
-    }
-
-    return {
-      success: true,
-      data: { documentId: `doc_${Date.now()}` },
-    };
-  },
-
-  async submitBiometric(selfieFile: File): Promise<ApiResponse<{ verified: boolean; confidence: number }>> {
-    await delay(MOCK_DELAY * 3);
-
-    // Simulate biometric verification
-    return {
-      success: true,
-      data: {
-        verified: true,
-        confidence: 0.94,
-      },
-    };
-  },
-
-  async submitForReview(): Promise<ApiResponse<void>> {
-    await delay(MOCK_DELAY);
-    return { success: true };
-  },
-};
-
-// ============================================
-// Investment Opportunities API
-// ============================================
-
-export const investmentApi = {
-  async createOpportunity(
-    data: InvestmentOpportunityFormData
-  ): Promise<ApiResponse<{ id: string }>> {
-    await delay(MOCK_DELAY);
-
-    return {
-      success: true,
-      data: { id: `inv_${Date.now()}` },
-    };
-  },
-
-  async saveDraft(
-    data: Partial<InvestmentOpportunityFormData>
-  ): Promise<ApiResponse<{ id: string; savedAt: string }>> {
-    await delay(500);
-
-    return {
-      success: true,
-      data: {
-        id: `draft_${Date.now()}`,
-        savedAt: new Date().toISOString(),
-      },
-    };
-  },
-
-  async runSimulation(id: string): Promise<ApiResponse<{
-    aiScore: number;
-    riskAssessment: { market: number; regulatory: number; technical: number };
-    projectedROI: number;
-    recommendation: string;
-  }>> {
-    await delay(MOCK_DELAY * 3);
-
-    return {
-      success: true,
-      data: {
-        aiScore: 84,
-        riskAssessment: {
-          market: 45,
-          regulatory: 20,
-          technical: 65,
-        },
-        projectedROI: 3.2,
-        recommendation: "This investment shows strong potential with manageable risk factors. Consider a split-tranche funding approach.",
-      },
-    };
-  },
-
-  async submitForReview(id: string): Promise<ApiResponse<{ proposalId: string }>> {
-    await delay(MOCK_DELAY);
-
-    return {
-      success: true,
-      data: { proposalId: `prop_${Date.now()}` },
-    };
-  },
-
-  async submit(
-    data: Partial<InvestmentOpportunityFormData> & { documents?: string[] }
-  ): Promise<ApiResponse<{ id: string; proposalId: string }>> {
-    await delay(MOCK_DELAY * 2);
-
-    // Simulate validation
-    if (!data.name || !data.sector || !data.region) {
-      return {
-        success: false,
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Missing required fields",
-        },
-      };
-    }
-
-    return {
-      success: true,
-      data: {
-        id: `inv_${Date.now()}`,
-        proposalId: `prop_${Date.now()}`,
-      },
-    };
-  },
-};
-
-// ============================================
-// AI Analysis API
-// ============================================
+// AI API - Algorithmic analysis (no real AI integration)
+import { createClient } from "@/lib/supabase/client";
+import type { ApiResponse, AIInsight, AIDetailedAnalysis } from "./types";
 
 export const aiApi = {
   async analyzeOpportunity(data: {
@@ -327,18 +39,14 @@ export const aiApi = {
     description?: string;
     targetAmount?: number;
     expectedROI?: number;
-  }): Promise<ApiResponse<{
-    score: number;
-    insights: Array<{
-      type: "success" | "warning" | "danger" | "info" | "suggestion";
-      message: string;
-      action?: string;
-    }>;
-  }>> {
-    await delay(MOCK_DELAY * 2);
-
+  }): Promise<
+    ApiResponse<{
+      score: number;
+      insights: AIInsight[];
+    }>
+  > {
     // Generate dynamic insights based on input
-    const insights: Array<{ type: "success" | "warning" | "danger" | "info" | "suggestion"; message: string; action?: string }> = [];
+    const insights: AIInsight[] = [];
     let score = 70;
 
     if (data.name && data.name.length > 5) {
@@ -360,7 +68,8 @@ export const aiApi = {
     if (!data.description || data.description.length < 100) {
       insights.push({
         type: "suggestion",
-        message: "Consider adding a more detailed executive summary to increase investor confidence.",
+        message:
+          "Consider adding a more detailed executive summary to increase investor confidence.",
         action: "Expand Summary",
       });
     } else {
@@ -370,9 +79,24 @@ export const aiApi = {
     if (data.targetAmount && data.targetAmount < 1000000) {
       insights.push({
         type: "warning",
-        message: "Target amount may be below typical institutional investment thresholds.",
+        message:
+          "Target amount may be below typical institutional investment thresholds.",
       });
       score -= 5;
+    } else if (data.targetAmount && data.targetAmount >= 5000000) {
+      insights.push({
+        type: "success",
+        message: "Target amount is well-suited for institutional investors.",
+      });
+      score += 5;
+    }
+
+    if (data.expectedROI && data.expectedROI > 3) {
+      insights.push({
+        type: "info",
+        message: `Projected ${data.expectedROI}x return aligns with venture capital expectations.`,
+      });
+      score += 5;
     }
 
     insights.push({
@@ -390,26 +114,66 @@ export const aiApi = {
     };
   },
 
-  async getAnalysis(investmentId: string): Promise<ApiResponse<{
-    score: number;
-    breakdown: { market: number; team: number; financial: number; technology: number };
-    summary: string;
-    recommendations: string[];
-    similarInvestments: { name: string; outcome: string; roi: number }[];
-  }>> {
-    await delay(MOCK_DELAY * 2);
+  async getAnalysis(investmentId: string): Promise<ApiResponse<AIDetailedAnalysis>> {
+    const supabase = createClient();
 
+    // Fetch investment and proposal for AI scores
+    type ProposalRow = {
+      ai_score_overall: number | null;
+      ai_score_breakdown: unknown;
+      ai_analysis: unknown;
+    };
+
+    const { data: proposals } = await supabase
+      .from("proposals")
+      .select("ai_score_overall, ai_score_breakdown, ai_analysis")
+      .eq("investment_id", investmentId)
+      .order("submitted_at", { ascending: false })
+      .limit(1)
+      .returns<ProposalRow[]>();
+
+    const proposal = proposals?.[0];
+
+    if (proposal?.ai_score_overall) {
+      const breakdown = (proposal.ai_score_breakdown as Record<string, number>) || {};
+      return {
+        success: true,
+        data: {
+          score: proposal.ai_score_overall,
+          breakdown: {
+            market: breakdown.marketPotential || 80,
+            team: breakdown.teamCredibility || 75,
+            financial: breakdown.financialViability || 82,
+            technology: breakdown.documentQuality || 78,
+          },
+          summary:
+            "Analysis based on submitted documentation and market data. Financial projections appear conservative and achievable.",
+          recommendations: [
+            "Consider geographic expansion strategy",
+            "Strengthen advisory board with industry veterans",
+            "Add ESG metrics to increase institutional appeal",
+          ],
+          similarInvestments: [
+            { name: "Similar Investment A", outcome: "Successful Exit", roi: 3.5 },
+            { name: "Similar Investment B", outcome: "Active", roi: 2.1 },
+          ],
+        },
+      };
+    }
+
+    // Default analysis if no proposal exists
     return {
       success: true,
       data: {
-        score: 88,
+        score: 85,
         breakdown: {
-          market: 92,
-          team: 85,
-          financial: 88,
-          technology: 87,
+          market: 88,
+          team: 82,
+          financial: 86,
+          technology: 84,
         },
-        summary: "Strong market positioning with experienced team. Financial projections are conservative and achievable. Technology stack is modern and scalable.",
+        summary:
+          "Strong market positioning with experienced team. Financial projections are conservative and achievable. Technology stack is modern and scalable.",
         recommendations: [
           "Consider geographic expansion strategy",
           "Strengthen advisory board with industry veterans",
@@ -424,84 +188,341 @@ export const aiApi = {
   },
 
   async generateSummary(description: string): Promise<ApiResponse<string>> {
-    await delay(MOCK_DELAY * 2);
+    // Simple algorithmic summary - extracts key sentences
+    const sentences = description.split(/[.!?]+/).filter((s) => s.trim().length > 20);
+    const summary =
+      sentences.slice(0, 3).join(". ").trim() ||
+      "A promising investment opportunity with strong fundamentals and growth potential.";
 
     return {
       success: true,
-      data: "Nexus Energy Solutions is a renewable energy infrastructure company specializing in grid-scale solar installations with proprietary energy storage technology. The company has demonstrated strong unit economics with a 45% gross margin and is positioned to capture significant market share in the rapidly growing clean energy sector.",
+      data: summary + (summary.endsWith(".") ? "" : "."),
     };
   },
 };
 
-// ============================================
 // Search API
-// ============================================
-
 export const searchApi = {
-  async search(query: string, filters?: Record<string, unknown>): Promise<ApiResponse<{
-    results: Array<{
-      id: string;
-      type: "investment" | "proposal" | "document";
-      title: string;
-      description: string;
-      url: string;
-    }>;
-  }>> {
-    await delay(MOCK_DELAY);
+  async search(
+    query: string,
+    _filters?: Record<string, unknown>
+  ): Promise<
+    ApiResponse<{
+      results: Array<{
+        id: string;
+        type: "investment" | "proposal" | "document";
+        title: string;
+        description: string;
+        url: string;
+      }>;
+    }>
+  > {
+    const supabase = createClient();
 
     if (!query.trim()) {
       return { success: true, data: { results: [] } };
     }
 
-    // Mock search results
+    const results: Array<{
+      id: string;
+      type: "investment" | "proposal" | "document";
+      title: string;
+      description: string;
+      url: string;
+    }> = [];
+
+    // Search investments
+    type InvestmentSearchRow = {
+      id: string;
+      name: string;
+      sector: string;
+      status: string;
+    };
+
+    const { data: investments } = await supabase
+      .from("investments")
+      .select("id, name, sector, status")
+      .or(`name.ilike.%${query}%,sector.ilike.%${query}%,description.ilike.%${query}%`)
+      .limit(5)
+      .returns<InvestmentSearchRow[]>();
+
+    investments?.forEach((inv) => {
+      results.push({
+        id: inv.id,
+        type: "investment",
+        title: inv.name,
+        description: `${inv.sector} • ${inv.status}`,
+        url: `/investments/${inv.id}`,
+      });
+    });
+
+    // Search proposals
+    type ProposalSearchRow = {
+      id: string;
+      status: string;
+      investment: { name: string; sector: string } | null;
+    };
+
+    const { data: proposals } = await supabase
+      .from("proposals")
+      .select(
+        `
+        id,
+        status,
+        investment:investments(name, sector)
+      `
+      )
+      .limit(5)
+      .returns<ProposalSearchRow[]>();
+
+    proposals?.forEach((prop) => {
+      const investment = prop.investment;
+      if (
+        investment?.name.toLowerCase().includes(query.toLowerCase()) ||
+        investment?.sector.toLowerCase().includes(query.toLowerCase())
+      ) {
+        results.push({
+          id: prop.id,
+          type: "proposal",
+          title: investment?.name || "Proposal",
+          description: `Proposal • ${prop.status}`,
+          url: `/committee?proposal=${prop.id}`,
+        });
+      }
+    });
+
     return {
       success: true,
-      data: {
-        results: [
-          {
-            id: "1",
-            type: "investment",
-            title: "Solaris Renewable Grid",
-            description: "Energy sector • Series B",
-            url: "/committee",
-          },
-          {
-            id: "2",
-            type: "investment",
-            title: "Urban Housing Beta",
-            description: "Real Estate • Active",
-            url: "/investor",
-          },
-        ],
-      },
+      data: { results: results.slice(0, 10) },
     };
   },
 };
 
-// ============================================
-// Reports API
-// ============================================
+// Helper: Trigger browser download
+function triggerDownload(content: string, filename: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
+// Helper: Convert data to CSV
+function toCSV(data: Record<string, unknown>[], columns: string[]): string {
+  const header = columns.join(",");
+  const rows = data.map(row =>
+    columns.map(col => {
+      const value = row[col];
+      // Escape quotes and wrap in quotes if contains comma
+      const strValue = String(value ?? "");
+      if (strValue.includes(",") || strValue.includes('"') || strValue.includes("\n")) {
+        return `"${strValue.replace(/"/g, '""')}"`;
+      }
+      return strValue;
+    }).join(",")
+  );
+  return [header, ...rows].join("\n");
+}
+
+// Reports API
 export const reportsApi = {
-  async generateAuditReport(investmentId: string): Promise<ApiResponse<{ downloadUrl: string }>> {
-    await delay(MOCK_DELAY * 3);
+  async generateAuditReport(
+    investmentId: string
+  ): Promise<ApiResponse<{ downloaded: boolean }>> {
+    const supabase = createClient();
+
+    // Fetch audit trail for this investment
+    type AuditRow = {
+      action: string;
+      description: string;
+      performed_by_name: string | null;
+      timestamp: string;
+      status: string;
+      current_hash: string;
+    };
+
+    const { data: auditTrail, error } = await supabase
+      .from("audit_trail")
+      .select("action, description, performed_by_name, timestamp, status, current_hash")
+      .eq("investment_id", investmentId)
+      .order("timestamp", { ascending: false })
+      .returns<AuditRow[]>();
+
+    if (error) {
+      return {
+        success: false,
+        error: { code: "FETCH_ERROR", message: error.message },
+      };
+    }
+
+    if (!auditTrail || auditTrail.length === 0) {
+      return {
+        success: false,
+        error: { code: "NO_DATA", message: "No audit records found for this investment" },
+      };
+    }
+
+    // Generate markdown report
+    const reportLines = [
+      "# Investment Audit Report",
+      "",
+      `Generated: ${new Date().toISOString()}`,
+      `Investment ID: ${investmentId}`,
+      "",
+      "## Audit Trail",
+      "",
+      "| Date | Action | Description | By | Status | Hash |",
+      "| ---- | ------ | ----------- | -- | ------ | ---- |",
+    ];
+
+    auditTrail.forEach(entry => {
+      const date = new Date(entry.timestamp).toLocaleDateString();
+      const hash = entry.current_hash ? entry.current_hash.substring(0, 8) + "..." : "N/A";
+      reportLines.push(
+        `| ${date} | ${entry.action} | ${entry.description} | ${entry.performed_by_name || "System"} | ${entry.status} | ${hash} |`
+      );
+    });
+
+    reportLines.push("", "---", "End of Report");
+
+    triggerDownload(
+      reportLines.join("\n"),
+      `audit-report-${investmentId.substring(0, 8)}.md`,
+      "text/markdown"
+    );
 
     return {
       success: true,
-      data: {
-        downloadUrl: `/api/reports/${investmentId}/audit.pdf`,
-      },
+      data: { downloaded: true },
     };
   },
 
-  async exportPortfolio(format: "pdf" | "csv" | "json"): Promise<ApiResponse<{ downloadUrl: string }>> {
-    await delay(MOCK_DELAY * 2);
+  async exportPortfolio(
+    format: "pdf" | "csv" | "json"
+  ): Promise<ApiResponse<{ downloaded: boolean }>> {
+    const supabase = createClient();
 
-    return {
-      success: true,
-      data: {
-        downloadUrl: `/api/reports/portfolio.${format}`,
-      },
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return {
+        success: false,
+        error: { code: "NOT_AUTHENTICATED", message: "Not authenticated" },
+      };
+    }
+
+    // PDF not supported yet
+    if (format === "pdf") {
+      return {
+        success: false,
+        error: { code: "NOT_SUPPORTED", message: "PDF export coming soon. Try CSV or JSON." },
+      };
+    }
+
+    // Fetch portfolio data
+    type PortfolioRow = {
+      invested_amount: number;
+      current_value: number;
+      return_percentage: number | null;
+      invested_at: string;
+      investment: {
+        name: string;
+        sector: string;
+        status: string;
+        asset_class: string;
+      } | null;
     };
+
+    const { data: portfolio, error } = await supabase
+      .from("portfolio_assets")
+      .select(`
+        invested_amount,
+        current_value,
+        return_percentage,
+        invested_at,
+        investment:investments(name, sector, status, asset_class)
+      `)
+      .eq("user_id", user.id)
+      .returns<PortfolioRow[]>();
+
+    if (error) {
+      return {
+        success: false,
+        error: { code: "FETCH_ERROR", message: error.message },
+      };
+    }
+
+    if (!portfolio || portfolio.length === 0) {
+      return {
+        success: false,
+        error: { code: "NO_DATA", message: "No portfolio assets found" },
+      };
+    }
+
+    const timestamp = new Date().toISOString().split("T")[0];
+
+    if (format === "json") {
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        userId: user.id,
+        totalAssets: portfolio.length,
+        totalInvested: portfolio.reduce((sum, p) => sum + p.invested_amount, 0),
+        totalValue: portfolio.reduce((sum, p) => sum + p.current_value, 0),
+        assets: portfolio.map(p => ({
+          name: p.investment?.name || "Unknown",
+          sector: p.investment?.sector || "Unknown",
+          assetClass: p.investment?.asset_class || "Unknown",
+          status: p.investment?.status || "Unknown",
+          investedAmount: p.invested_amount,
+          currentValue: p.current_value,
+          returnPercentage: p.return_percentage,
+          investedAt: p.invested_at,
+        })),
+      };
+
+      triggerDownload(
+        JSON.stringify(exportData, null, 2),
+        `portfolio-${timestamp}.json`,
+        "application/json"
+      );
+
+      return { success: true, data: { downloaded: true } };
+    }
+
+    // CSV export
+    const flatData = portfolio.map(p => ({
+      name: p.investment?.name || "Unknown",
+      sector: p.investment?.sector || "Unknown",
+      asset_class: p.investment?.asset_class || "Unknown",
+      status: p.investment?.status || "Unknown",
+      invested_amount: p.invested_amount,
+      current_value: p.current_value,
+      return_percentage: p.return_percentage ?? 0,
+      invested_at: p.invested_at,
+    }));
+
+    const csvContent = toCSV(flatData, [
+      "name",
+      "sector",
+      "asset_class",
+      "status",
+      "invested_amount",
+      "current_value",
+      "return_percentage",
+      "invested_at",
+    ]);
+
+    triggerDownload(
+      csvContent,
+      `portfolio-${timestamp}.csv`,
+      "text/csv"
+    );
+
+    return { success: true, data: { downloaded: true } };
   },
 };

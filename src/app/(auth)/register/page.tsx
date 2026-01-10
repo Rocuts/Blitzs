@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Card, Badge, useToast } from "@/components/ui";
+import { Button, Input, Card, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { USER_ROLES, REGISTRATION_STEPS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import {
   registrationStep2Schema,
   formatZodErrors,
 } from "@/lib/validations";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { authApi } from "@/services";
 import type { UserRole } from "@/types";
 
@@ -20,6 +21,7 @@ interface FormErrors {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { signUp } = useAuth();
   const { success, error: showError, info } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -111,28 +113,25 @@ export default function RegisterPage() {
     info("Creating your account...");
 
     try {
-      const response = await authApi.register({
+      // Use the AuthProvider's signUp method
+      const { error } = await signUp(formData.email, formData.password, {
+        first_name: formData.firstName,
+        last_name: formData.lastName,
         role: formData.role!,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        password: formData.password,
-        confirmPassword: formData.confirmPassword,
-        organization: formData.organization,
-        agreedToTerms: formData.agreedToTerms as true,
+        organization: formData.organization || undefined,
       });
 
-      if (response.success) {
-        success("Account created!", "Please check your email to verify your account");
-        setCurrentStep(3);
-      } else {
-        if (response.error?.details) {
-          setErrors(response.error.details);
+      if (error) {
+        if (error.message.includes("already registered")) {
+          setErrors({ email: ["This email is already registered"] });
         }
         showError(
-          response.error?.message || "Registration failed",
+          error.message || "Registration failed",
           "Please check your information and try again"
         );
+      } else {
+        success("Account created!", "Please check your email to verify your account");
+        setCurrentStep(3);
       }
     } catch {
       showError("Registration failed", "An unexpected error occurred");

@@ -52,7 +52,7 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         {src ? (
           <img
             src={src}
-            alt={alt || name || "Avatar"}
+            alt={alt || (name ? `Avatar of ${name}` : "")}
             className={cn(
               "rounded-full object-cover bg-background-tertiary",
               sizes[size]
@@ -60,6 +60,8 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
           />
         ) : (
           <div
+            role="img"
+            aria-label={name ? `Avatar of ${name}` : "User avatar"}
             className={cn(
               "rounded-full flex items-center justify-center font-medium",
               "bg-accent/20 text-accent",
@@ -71,6 +73,7 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         )}
         {status && (
           <span
+            aria-hidden="true"
             className={cn(
               "absolute rounded-full border-2 border-background-secondary",
               statusSizes[size],

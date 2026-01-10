@@ -184,3 +184,12 @@ export function calculateChange(current: number, previous: number): number {
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
+
+// Safely parse a string to number, returning default on failure
+export function safeParseNumber(value: string, defaultValue: number = 0): number {
+  if (value === "" || value === null || value === undefined) {
+    return defaultValue;
+  }
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? defaultValue : parsed;
+}

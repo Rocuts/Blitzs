@@ -93,8 +93,8 @@ export function RiskSummary({ factors, className }: RiskSummaryProps) {
     <div className={cn("space-y-4", className)}>
       <h4 className="text-sm font-medium text-foreground">Preliminary Risk Analysis</h4>
       <div className="space-y-3">
-        {factors.map((factor, index) => (
-          <div key={index} className="flex items-start gap-3">
+        {factors.map((factor) => (
+          <div key={`${factor.category}-${factor.severity}`} className="flex items-start gap-3">
             <RiskIndicator level={factor.severity} size="sm" showLabel={false} className="mt-1.5" />
             <div className="flex-1">
               <div className="flex items-center gap-2">

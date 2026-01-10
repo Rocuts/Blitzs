@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui";
 import { formatDate, formatTime, truncateAddress } from "@/lib/utils";
 
-interface TimelineEntry {
+export interface TimelineEntry {
   id: string;
   date: string;
   title: string;
@@ -12,6 +12,9 @@ interface TimelineEntry {
   status: "VERIFIED" | "LOGGED" | "EXECUTED" | "PENDING";
   hash?: string;
 }
+
+// Alias for backward compatibility
+export type TimelineItem = TimelineEntry;
 
 interface TimelineProps {
   entries: TimelineEntry[];

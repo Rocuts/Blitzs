@@ -1,0 +1,149 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+// Define which routes each role can access
+const roleRoutePermissions: Record<string, string[]> = {
+  investor: ["/investor", "/marketplace", "/opportunities", "/settings", "/support", "/traceability"],
+  asset_manager: ["/manager", "/marketplace", "/opportunities", "/settings", "/support", "/traceability"],
+  committee: ["/committee", "/settings", "/support", "/traceability"],
+  auditor: ["/auditor", "/traceability", "/settings", "/support"],
+};
+
+// Routes that any authenticated user can access
+const sharedRoutes = ["/settings", "/support"];
+
+export async function middleware(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const pathname = request.nextUrl.pathname;
+
+  // Protected routes - require authentication
+  const protectedPaths = [
+    "/investor",
+    "/committee",
+    "/manager",
+    "/auditor",
+    "/settings",
+    "/support",
+    "/traceability",
+    "/marketplace",
+    "/opportunities",
+  ];
+  const isProtectedPath = protectedPaths.some((path) =>
+    pathname.startsWith(path)
+  );
+
+  // If protected path and not authenticated, redirect to register
+  if (isProtectedPath && !user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/register";
+    url.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // Role-based access control for authenticated users
+  if (isProtectedPath && user) {
+    // Check if this is a shared route that all authenticated users can access
+    const isSharedRoute = sharedRoutes.some((path) => pathname.startsWith(path));
+
+    if (!isSharedRoute) {
+      // Fetch user's role from profile
+      type ProfileRole = { role: string };
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single<ProfileRole>();
+
+      const userRole = profile?.role || "investor";
+      const allowedRoutes = roleRoutePermissions[userRole] || [];
+
+      // Check if user has permission for this route
+      const hasPermission = allowedRoutes.some((route) => pathname.startsWith(route));
+
+      if (!hasPermission) {
+        // Redirect to user's default dashboard
+        const dashboardPath = getDashboardPath(userRole);
+        return NextResponse.redirect(new URL(dashboardPath, request.url));
+      }
+    }
+  }
+
+  // Auth pages - redirect if already logged in
+  const authPaths = ["/register", "/login"];
+  const isAuthPath = authPaths.some((path) =>
+    pathname.startsWith(path)
+  );
+
+  if (isAuthPath && user && !pathname.includes("/verify")) {
+    // Get user profile to determine redirect
+    type ProfileRole = { role: string };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single<ProfileRole>();
+
+    // Check for redirect parameter
+    const redirectTo = request.nextUrl.searchParams.get("redirect");
+    const userRole = profile?.role || "investor";
+
+    // If there's a redirect param and user has access to it, redirect there
+    if (redirectTo) {
+      const allowedRoutes = roleRoutePermissions[userRole] || [];
+      const canAccessRedirect = allowedRoutes.some((route) => redirectTo.startsWith(route)) ||
+        sharedRoutes.some((route) => redirectTo.startsWith(route));
+
+      if (canAccessRedirect) {
+        return NextResponse.redirect(new URL(redirectTo, request.url));
+      }
+    }
+
+    // Otherwise redirect to default dashboard
+    const dashboardPath = getDashboardPath(userRole);
+    return NextResponse.redirect(new URL(dashboardPath, request.url));
+  }
+
+  return supabaseResponse;
+}
+
+function getDashboardPath(role: string): string {
+  const paths: Record<string, string> = {
+    investor: "/investor",
+    asset_manager: "/manager",
+    committee: "/committee",
+    auditor: "/auditor",
+  };
+  return paths[role] || "/investor";
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
+};

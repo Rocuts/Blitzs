@@ -1,17 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout";
 import { cn } from "@/lib/utils";
-import { currentUser } from "@/data";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { profile, loading, user } = useAuth();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/register");
+    }
+  }, [loading, user, router]);
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
+          <p className="text-foreground-secondary text-sm">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If no profile yet (still loading or not authenticated), return null
+  if (!profile) {
+    return null;
+  }
+
+  const userName = `${profile.first_name} ${profile.last_name}`;
+  const userInitials = `${profile.first_name[0] || ""}${profile.last_name[0] || ""}`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,17 +81,16 @@ export default function DashboardLayout({
           </button>
           <div
             className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-accent font-medium text-sm"
-            aria-label={`${currentUser.firstName} ${currentUser.lastName}`}
+            aria-label={userName}
           >
-            {currentUser.firstName[0]}
-            {currentUser.lastName[0]}
+            {userInitials}
           </div>
         </div>
       </header>
 
       <Sidebar
-        userRole={currentUser.role}
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        userRole={profile.role}
+        userName={userName}
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onCollapse={setCollapsed}
