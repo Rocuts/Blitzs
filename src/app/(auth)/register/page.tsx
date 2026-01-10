@@ -1,16 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input, Card, Badge } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { Button, Input, Card, Badge, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { USER_ROLES, REGISTRATION_STEPS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import type { UserRole, RegistrationData } from "@/types";
+import {
+  registrationStep1Schema,
+  registrationStep2Schema,
+  formatZodErrors,
+} from "@/lib/validations";
+import { authApi } from "@/services";
+import type { UserRole } from "@/types";
+
+interface FormErrors {
+  [key: string]: string[];
+}
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const { success, error: showError, info } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState<RegistrationData>({
-    role: null,
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const [formData, setFormData] = useState({
+    role: null as UserRole | null,
     email: "",
     password: "",
     confirmPassword: "",
@@ -20,14 +36,60 @@ export default function RegisterPage() {
     agreedToTerms: false,
   });
 
-  const updateField = <K extends keyof RegistrationData>(
+  const updateField = <K extends keyof typeof formData>(
     field: K,
-    value: RegistrationData[K]
+    value: (typeof formData)[K]
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    // Clear error for this field when user types
+    if (errors[field]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+  };
+
+  const validateStep1 = (): boolean => {
+    const result = registrationStep1Schema.safeParse({ role: formData.role });
+    if (!result.success) {
+      setErrors(formatZodErrors(result.error));
+      showError("Please select a role", "Choose how you'll use the platform");
+      return false;
+    }
+    setErrors({});
+    return true;
+  };
+
+  const validateStep2 = (): boolean => {
+    const result = registrationStep2Schema.safeParse({
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      email: formData.email,
+      password: formData.password,
+      confirmPassword: formData.confirmPassword,
+      organization: formData.organization,
+      agreedToTerms: formData.agreedToTerms,
+    });
+
+    if (!result.success) {
+      const formattedErrors = formatZodErrors(result.error);
+      setErrors(formattedErrors);
+      const firstError = Object.values(formattedErrors)[0]?.[0];
+      if (firstError) {
+        showError("Validation Error", firstError);
+      }
+      return false;
+    }
+    setErrors({});
+    return true;
   };
 
   const nextStep = () => {
+    if (currentStep === 1 && !validateStep1()) return;
+    if (currentStep === 2 && !validateStep2()) return;
+
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
     }
@@ -36,13 +98,61 @@ export default function RegisterPage() {
   const prevStep = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
+      setErrors({});
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle registration
-    console.log("Registration data:", formData);
+
+    if (!validateStep2()) return;
+
+    setIsSubmitting(true);
+    info("Creating your account...");
+
+    try {
+      const response = await authApi.register({
+        role: formData.role!,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        organization: formData.organization,
+        agreedToTerms: formData.agreedToTerms as true,
+      });
+
+      if (response.success) {
+        success("Account created!", "Please check your email to verify your account");
+        setCurrentStep(3);
+      } else {
+        if (response.error?.details) {
+          setErrors(response.error.details);
+        }
+        showError(
+          response.error?.message || "Registration failed",
+          "Please check your information and try again"
+        );
+      }
+    } catch {
+      showError("Registration failed", "An unexpected error occurred");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    info("Sending verification email...");
+    try {
+      await authApi.sendVerificationEmail(formData.email);
+      success("Email sent!", "Please check your inbox");
+    } catch {
+      showError("Failed to send email", "Please try again");
+    }
+  };
+
+  const getFieldError = (field: string): string | undefined => {
+    return errors[field]?.[0];
   };
 
   return (
@@ -89,7 +199,8 @@ export default function RegisterPage() {
                   className={cn(
                     "cursor-pointer transition-all",
                     formData.role === role.value &&
-                      "ring-2 ring-accent bg-accent/5"
+                      "ring-2 ring-accent bg-accent/5",
+                    errors.role && "ring-1 ring-danger"
                   )}
                   onClick={() => updateField("role", role.value as UserRole)}
                 >
@@ -121,6 +232,9 @@ export default function RegisterPage() {
                           ? "border-accent bg-accent"
                           : "border-border"
                       )}
+                      role="radio"
+                      aria-checked={formData.role === role.value}
+                      aria-label={role.label}
                     >
                       {formData.role === role.value && (
                         <span className="material-symbols-outlined text-white text-[14px]">
@@ -132,6 +246,15 @@ export default function RegisterPage() {
                 </Card>
               ))}
             </div>
+
+            {errors.role && (
+              <p className="text-sm text-danger flex items-center gap-1">
+                <span className="material-symbols-outlined text-[16px]">
+                  error
+                </span>
+                {errors.role[0]}
+              </p>
+            )}
 
             <Button
               type="button"
@@ -162,12 +285,19 @@ export default function RegisterPage() {
                 placeholder="John"
                 value={formData.firstName}
                 onChange={(e) => updateField("firstName", e.target.value)}
+                error={getFieldError("firstName")}
+                required
+                aria-describedby={
+                  getFieldError("firstName") ? "firstName-error" : undefined
+                }
               />
               <Input
                 label="Last Name"
                 placeholder="Doe"
                 value={formData.lastName}
                 onChange={(e) => updateField("lastName", e.target.value)}
+                error={getFieldError("lastName")}
+                required
               />
             </div>
 
@@ -178,6 +308,9 @@ export default function RegisterPage() {
               icon="mail"
               value={formData.email}
               onChange={(e) => updateField("email", e.target.value)}
+              error={getFieldError("email")}
+              required
+              autoComplete="email"
             />
 
             <Input
@@ -187,7 +320,10 @@ export default function RegisterPage() {
               icon="lock"
               value={formData.password}
               onChange={(e) => updateField("password", e.target.value)}
+              error={getFieldError("password")}
               helperText="Min 8 characters with uppercase, lowercase, and number"
+              required
+              autoComplete="new-password"
             />
 
             <Input
@@ -197,6 +333,9 @@ export default function RegisterPage() {
               icon="lock"
               value={formData.confirmPassword}
               onChange={(e) => updateField("confirmPassword", e.target.value)}
+              error={getFieldError("confirmPassword")}
+              required
+              autoComplete="new-password"
             />
 
             <div className="flex items-start gap-3">
@@ -205,34 +344,49 @@ export default function RegisterPage() {
                 id="terms"
                 checked={formData.agreedToTerms}
                 onChange={(e) => updateField("agreedToTerms", e.target.checked)}
-                className="mt-1 w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent"
+                className={cn(
+                  "mt-1 w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent",
+                  errors.agreedToTerms && "border-danger"
+                )}
+                aria-describedby={
+                  errors.agreedToTerms ? "terms-error" : undefined
+                }
               />
-              <label htmlFor="terms" className="text-sm text-foreground-secondary">
+              <label
+                htmlFor="terms"
+                className="text-sm text-foreground-secondary"
+              >
                 I agree to the{" "}
-                <a href="#" className="text-accent hover:underline">
+                <a href="/terms" className="text-accent hover:underline">
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a href="#" className="text-accent hover:underline">
+                <a href="/privacy" className="text-accent hover:underline">
                   Privacy Policy
                 </a>
               </label>
             </div>
+            {errors.agreedToTerms && (
+              <p
+                id="terms-error"
+                className="text-sm text-danger flex items-center gap-1 -mt-4"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  error
+                </span>
+                {errors.agreedToTerms[0]}
+              </p>
+            )}
 
             <div className="flex gap-3">
               <Button type="button" variant="secondary" onClick={prevStep}>
                 Back
               </Button>
               <Button
-                type="button"
+                type="submit"
                 className="flex-1"
-                disabled={
-                  !formData.email ||
-                  !formData.password ||
-                  !formData.firstName ||
-                  !formData.agreedToTerms
-                }
-                onClick={nextStep}
+                loading={isSubmitting}
+                disabled={isSubmitting}
               >
                 Continue to Verification
               </Button>
@@ -252,7 +406,11 @@ export default function RegisterPage() {
 
             {/* OAuth Buttons */}
             <div className="grid grid-cols-2 gap-3">
-              <Button type="button" variant="secondary">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => info("OAuth coming soon", "Google sign-in will be available soon")}
+              >
                 <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                   <path
                     fill="currentColor"
@@ -273,8 +431,16 @@ export default function RegisterPage() {
                 </svg>
                 Google
               </Button>
-              <Button type="button" variant="secondary">
-                <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => info("OAuth coming soon", "LinkedIn sign-in will be available soon")}
+              >
+                <svg
+                  className="w-5 h-5 mr-2"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                 </svg>
                 LinkedIn
@@ -331,17 +497,24 @@ export default function RegisterPage() {
             </Card>
 
             <div className="flex flex-col gap-3">
-              <Button type="button" onClick={() => window.location.href = "/investor"}>
-                Continue to Dashboard
+              <Button
+                type="button"
+                onClick={() => router.push("/verify")}
+              >
+                Continue to KYC Verification
               </Button>
-              <Button type="button" variant="ghost">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleResendVerification}
+              >
                 Resend Verification Email
               </Button>
             </div>
 
             <p className="text-sm text-foreground-muted">
               Need help?{" "}
-              <a href="#" className="text-accent hover:underline">
+              <a href="/support" className="text-accent hover:underline">
                 Contact Support
               </a>
             </p>
@@ -353,7 +526,7 @@ export default function RegisterPage() {
       {currentStep < 3 && (
         <p className="text-center text-sm text-foreground-secondary mt-6">
           Already have an account?{" "}
-          <a href="#" className="text-accent hover:underline font-medium">
+          <a href="/login" className="text-accent hover:underline font-medium">
             Sign in
           </a>
         </p>

@@ -34,6 +34,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <select
             ref={ref}
             id={selectId}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${selectId}-error` : helperText ? `${selectId}-helper` : undefined}
             className={cn(
               "w-full h-11 px-4 pr-10 rounded-lg bg-background-tertiary border border-border-light",
               "text-foreground appearance-none cursor-pointer",
@@ -56,16 +58,18 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               </option>
             ))}
           </select>
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px] pointer-events-none">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px] pointer-events-none" aria-hidden="true">
             expand_more
           </span>
         </div>
         {(error || helperText) && (
           <p
+            id={error ? `${selectId}-error` : `${selectId}-helper`}
             className={cn(
               "mt-1.5 text-sm",
               error ? "text-danger" : "text-foreground-muted"
             )}
+            role={error ? "alert" : undefined}
           >
             {error || helperText}
           </p>

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { RiskSummary } from "@/components/data-display";
-import { AIScoreBadge, AIAnalysisCard, TokenizationReadinessCard, ProjectedCAGRCard } from "@/components/ai";
+import { AIScoreBadge, TokenizationReadinessCard, ProjectedCAGRCard } from "@/components/ai";
 import { ROIProjectionChart } from "@/components/charts";
-import { mockProposalQueue, mockProposalDetail, mockAIAnalysis, mockRiskFactors } from "@/data";
+import { mockProposalQueue, mockProposalDetail, mockAIAnalysis, mockRiskFactors, currentUser } from "@/data";
 import { formatCurrency, formatDate, truncateAddress, cn } from "@/lib/utils";
 
 export default function CommitteeReviewPage() {
@@ -32,7 +32,7 @@ export default function CommitteeReviewPage() {
       <Header
         title="Investment Committee"
         subtitle={`${formatDate(new Date().toISOString(), "long")} • ${mockProposalQueue.length} Pending Decisions`}
-        userName="Sarah Chen"
+        userName={`${currentUser.firstName} ${currentUser.lastName}`}
       />
 
       <div className="p-6">

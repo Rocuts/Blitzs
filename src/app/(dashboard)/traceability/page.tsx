@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, ProgressBar } from "@/components/ui";
-import { MetricCard, Timeline } from "@/components/data-display";
+import { Timeline } from "@/components/data-display";
 import { CapitalUtilizationChart } from "@/components/charts";
-import { mockInvestmentTraceability } from "@/data";
-import { formatCurrency, formatDate, truncateAddress, cn } from "@/lib/utils";
+import { mockInvestmentTraceability, currentUser } from "@/data";
+import { formatCurrency, formatDate, truncateAddress } from "@/lib/utils";
 
 export default function TraceabilityPage() {
   const trace = mockInvestmentTraceability;
@@ -22,7 +22,7 @@ export default function TraceabilityPage() {
     <div className="min-h-screen">
       <Header
         title={`Investment Traceability: ${trace.investmentName}`}
-        userName="Emma Taylor"
+        userName={`${currentUser.firstName} ${currentUser.lastName}`}
         breadcrumbs={[
           { label: "Traceability", href: "/traceability" },
           { label: trace.investmentName },

@@ -1,53 +1,146 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout";
-import { Card, CardHeader, CardContent, Button, Input, Select, Badge, Toggle } from "@/components/ui";
+import { Card, CardHeader, CardContent, Button, Input, Select, Badge, Toggle, useToast } from "@/components/ui";
 import { AIInsightSidebar } from "@/components/ai";
-import { ASSET_CLASSES, SECTORS, REGIONS, INVESTMENT_TYPES, RISK_LEVELS } from "@/lib/constants";
-import { formatCurrency, cn } from "@/lib/utils";
+import { SECTORS, REGIONS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { investmentOpportunitySchema, getFieldError } from "@/lib/validations";
+import { investmentApi, aiApi } from "@/services";
+import { currentUser } from "@/data";
 import type { AIInsight } from "@/types";
+import type { z } from "zod";
 
-const mockInsights: AIInsight[] = [
-  {
-    id: "1",
-    type: "success",
-    message: "Asset name follows best practices for institutional investors.",
-  },
-  {
-    id: "2",
-    type: "suggestion",
-    message: "Consider adding ESG impact metrics to increase investor appeal.",
-    action: "Add ESG Metrics",
-  },
-  {
-    id: "3",
-    type: "info",
-    message: "Renewable Energy sector is trending with +23% YoY investment growth.",
-  },
-];
+type FormErrors = z.ZodFormattedError<z.infer<typeof investmentOpportunitySchema>>;
 
 export default function NewOpportunityPage() {
+  const router = useRouter();
+  const { success, error: showError, info } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [formData, setFormData] = useState({
-    name: "Nexus Energy Solutions",
-    sector: "energy",
-    region: "north_america",
-    investmentType: "equity",
+    name: "",
+    sector: "",
+    region: "",
+    investmentType: "equity" as "equity" | "debt" | "token_warrant",
     description: "",
-    targetAmount: 2500000,
-    valuationCap: 15000000,
-    currentRevenue: 1200000,
-    monthlyBurn: 85000,
-    expectedROI: 3.5,
+    targetAmount: 0,
+    valuationCap: 0,
+    currentRevenue: 0,
+    monthlyBurn: 0,
+    expectedROI: 2.5,
     smartContractEnabled: true,
   });
 
-  const [uploadedFiles, setUploadedFiles] = useState<{ name: string; size: string }[]>([
-    { name: "Nexus_Pitch_Deck_v3.pdf", size: "2.4 MB" },
-  ]);
+  const [errors, setErrors] = useState<FormErrors | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiConfidence, setAiConfidence] = useState<number | null>(null);
+  const [insights, setInsights] = useState<AIInsight[]>([]);
+
+  const [uploadedFiles, setUploadedFiles] = useState<{ name: string; size: string }[]>([]);
 
   const updateField = (field: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    // Clear field error when user types
+    if (errors) {
+      setErrors(null);
+    }
+  };
+
+  const validateForm = () => {
+    const result = investmentOpportunitySchema.safeParse(formData);
+    if (!result.success) {
+      setErrors(result.error.format());
+      return false;
+    }
+    setErrors(null);
+    return true;
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    const newFiles = Array.from(files).map(file => ({
+      name: file.name,
+      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+    }));
+
+    setUploadedFiles(prev => [...prev, ...newFiles]);
+  };
+
+  const removeFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const runAIAnalysis = async () => {
+    if (!formData.name || !formData.sector) {
+      info("Please fill in asset name and sector before running AI analysis");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const result = await aiApi.analyzeOpportunity(formData);
+      if (result.success && result.data) {
+        setAiConfidence(result.data.score);
+        setInsights(result.data.insights.map((insight, i) => ({
+          id: String(i),
+          type: insight.type,
+          message: insight.message,
+          action: insight.action
+        })));
+        success("AI Analysis Complete", `Confidence score: ${result.data.score}%`);
+      } else {
+        showError("Analysis failed", result.error?.message || "Unable to analyze opportunity");
+      }
+    } catch {
+      showError("Analysis error", "Failed to connect to AI service");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    setIsSavingDraft(true);
+    try {
+      const result = await investmentApi.saveDraft(formData);
+      if (result.success) {
+        success("Draft saved", "Your opportunity draft has been saved");
+      } else {
+        showError("Save failed", result.error?.message || "Unable to save draft");
+      }
+    } catch {
+      showError("Save error", "Failed to save draft");
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) {
+      showError("Validation Error", "Please fix the errors before submitting");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await investmentApi.submit({ ...formData, documents: uploadedFiles.map(f => f.name) });
+      if (result.success) {
+        success("Opportunity submitted", "Your investment opportunity is now under review");
+        router.push("/opportunities");
+      } else {
+        showError("Submission failed", result.error?.message || "Unable to submit opportunity");
+      }
+    } catch {
+      showError("Submission error", "Failed to submit opportunity");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -55,7 +148,7 @@ export default function NewOpportunityPage() {
       <Header
         title="New Investment Opportunity"
         subtitle="AI-Powered Evaluation Protocol • Draft Mode"
-        userName="James Wilson"
+        userName={`${currentUser.firstName} ${currentUser.lastName}`}
         breadcrumbs={[
           { label: "Opportunities", href: "/opportunities" },
           { label: "New Opportunity" },
@@ -71,32 +164,43 @@ export default function NewOpportunityPage() {
               <CardHeader
                 title="Core Details"
                 action={
-                  <Badge variant="success" icon="check_circle">
-                    AI Validated
-                  </Badge>
+                  aiConfidence !== null ? (
+                    <Badge variant={aiConfidence >= 70 ? "success" : aiConfidence >= 50 ? "warning" : "danger"} icon="auto_awesome">
+                      AI Score: {aiConfidence}%
+                    </Badge>
+                  ) : null
                 }
               />
               <CardContent className="space-y-6 mt-4">
-                <Input
-                  label="Asset Name"
-                  value={formData.name}
-                  onChange={(e) => updateField("name", e.target.value)}
-                  placeholder="Enter asset name"
-                />
+                <div>
+                  <Input
+                    label="Asset Name"
+                    value={formData.name}
+                    onChange={(e) => updateField("name", e.target.value)}
+                    placeholder="Enter asset name"
+                    error={getFieldError(errors, "name")}
+                  />
+                </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <Select
-                    label="Sector/Industry"
-                    options={SECTORS.map(s => ({ value: s.value, label: s.label }))}
-                    value={formData.sector}
-                    onChange={(e) => updateField("sector", e.target.value)}
-                  />
-                  <Select
-                    label="Region"
-                    options={REGIONS.map(r => ({ value: r.value, label: r.label }))}
-                    value={formData.region}
-                    onChange={(e) => updateField("region", e.target.value)}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Select
+                      label="Sector/Industry"
+                      options={[{ value: "", label: "Select sector..." }, ...SECTORS.map(s => ({ value: s.value, label: s.label }))]}
+                      value={formData.sector}
+                      onChange={(e) => updateField("sector", e.target.value)}
+                      error={getFieldError(errors, "sector")}
+                    />
+                  </div>
+                  <div>
+                    <Select
+                      label="Region"
+                      options={[{ value: "", label: "Select region..." }, ...REGIONS.map(r => ({ value: r.value, label: r.label }))]}
+                      value={formData.region}
+                      onChange={(e) => updateField("region", e.target.value)}
+                      error={getFieldError(errors, "region")}
+                    />
+                  </div>
                 </div>
 
                 {/* Investment Type */}
@@ -105,7 +209,7 @@ export default function NewOpportunityPage() {
                     Investment Type
                   </label>
                   <div className="grid grid-cols-3 gap-3">
-                    {["equity", "debt", "token_warrant"].map((type) => (
+                    {(["equity", "debt", "token_warrant"] as const).map((type) => (
                       <button
                         key={type}
                         type="button"
@@ -116,6 +220,7 @@ export default function NewOpportunityPage() {
                             ? "border-accent bg-accent/10 text-foreground"
                             : "border-border-light bg-background-tertiary text-foreground-secondary hover:border-border"
                         )}
+                        aria-pressed={formData.investmentType === type}
                       >
                         <span className="text-sm font-medium capitalize">
                           {type.replace("_", " ")}
@@ -135,13 +240,24 @@ export default function NewOpportunityPage() {
                       onChange={(e) => updateField("description", e.target.value)}
                       placeholder="Describe the investment opportunity..."
                       rows={4}
-                      className="w-full px-4 py-3 rounded-lg bg-background-tertiary border border-border-light text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
+                      className={cn(
+                        "w-full px-4 py-3 rounded-lg bg-background-tertiary border text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none",
+                        getFieldError(errors, "description") ? "border-danger" : "border-border-light"
+                      )}
+                      aria-describedby={getFieldError(errors, "description") ? "description-error" : undefined}
                     />
-                    <button className="absolute bottom-3 right-3 text-sm text-accent hover:underline flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => info("AI Generate", "AI generation feature coming soon")}
+                      className="absolute bottom-3 right-3 text-sm text-accent hover:underline flex items-center gap-1"
+                    >
                       <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
                       Generate with AI
                     </button>
                   </div>
+                  {getFieldError(errors, "description") && (
+                    <p id="description-error" className="mt-1 text-sm text-danger">{getFieldError(errors, "description")}</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -150,44 +266,50 @@ export default function NewOpportunityPage() {
             <Card padding="lg">
               <CardHeader title="Financials" />
               <CardContent className="space-y-6 mt-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Total Capital Requested"
                     type="number"
-                    value={formData.targetAmount}
-                    onChange={(e) => updateField("targetAmount", Number(e.target.value))}
+                    value={formData.targetAmount || ""}
+                    onChange={(e) => updateField("targetAmount", Number(e.target.value) || 0)}
                     icon="attach_money"
+                    placeholder="2,500,000"
+                    error={getFieldError(errors, "targetAmount")}
                   />
                   <Input
                     label="Valuation Cap"
                     type="number"
-                    value={formData.valuationCap}
-                    onChange={(e) => updateField("valuationCap", Number(e.target.value))}
+                    value={formData.valuationCap || ""}
+                    onChange={(e) => updateField("valuationCap", Number(e.target.value) || 0)}
                     icon="attach_money"
+                    placeholder="15,000,000"
+                    error={getFieldError(errors, "valuationCap")}
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Current Revenue (ARR)"
                     type="number"
-                    value={formData.currentRevenue}
-                    onChange={(e) => updateField("currentRevenue", Number(e.target.value))}
+                    value={formData.currentRevenue || ""}
+                    onChange={(e) => updateField("currentRevenue", Number(e.target.value) || 0)}
                     icon="attach_money"
+                    placeholder="1,200,000"
                   />
                   <Input
                     label="Monthly Burn Rate"
                     type="number"
-                    value={formData.monthlyBurn}
-                    onChange={(e) => updateField("monthlyBurn", Number(e.target.value))}
+                    value={formData.monthlyBurn || ""}
+                    onChange={(e) => updateField("monthlyBurn", Number(e.target.value) || 0)}
                     icon="attach_money"
+                    placeholder="85,000"
                   />
                 </div>
 
                 {/* ROI Slider */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-medium text-foreground">
+                    <label id="roi-label" className="text-sm font-medium text-foreground">
                       Projected ROI (3yr)
                     </label>
                     <span className="text-lg font-bold text-accent">
@@ -202,6 +324,10 @@ export default function NewOpportunityPage() {
                     value={formData.expectedROI}
                     onChange={(e) => updateField("expectedROI", Number(e.target.value))}
                     className="w-full h-2 bg-background-tertiary rounded-lg appearance-none cursor-pointer accent-accent"
+                    aria-labelledby="roi-label"
+                    aria-valuemin={1}
+                    aria-valuemax={10}
+                    aria-valuenow={formData.expectedROI}
                   />
                   <div className="flex justify-between text-xs text-foreground-muted mt-1">
                     <span>1x</span>
@@ -216,30 +342,43 @@ export default function NewOpportunityPage() {
               <CardHeader title="Documentation & Traceability" />
               <CardContent className="space-y-6 mt-4">
                 {/* File Upload */}
-                <div
-                  className="border-2 border-dashed border-border-light rounded-lg p-8 text-center hover:border-accent/50 transition-colors cursor-pointer"
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.xls,.xlsx"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  aria-label="Upload documents"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full border-2 border-dashed border-border-light rounded-lg p-8 text-center hover:border-accent/50 transition-colors cursor-pointer"
+                  aria-describedby="upload-help"
                 >
-                  <span className="material-symbols-outlined text-[40px] text-foreground-muted mb-3">
+                  <span className="material-symbols-outlined text-[40px] text-foreground-muted mb-3 block">
                     cloud_upload
                   </span>
                   <p className="text-foreground mb-1">
                     Drag & drop files here, or click to browse
                   </p>
-                  <p className="text-sm text-foreground-muted">
+                  <p id="upload-help" className="text-sm text-foreground-muted">
                     Pitch decks, Financial Audits, Cap Table • Max 25MB
                   </p>
-                </div>
+                </button>
 
                 {/* Uploaded Files */}
                 {uploadedFiles.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-2" role="list" aria-label="Uploaded documents">
                     {uploadedFiles.map((file, i) => (
                       <div
                         key={i}
+                        role="listitem"
                         className="flex items-center justify-between p-3 rounded-lg bg-background-tertiary"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="material-symbols-outlined text-accent text-[20px]">
+                          <span className="material-symbols-outlined text-accent text-[20px]" aria-hidden="true">
                             description
                           </span>
                           <div>
@@ -247,7 +386,12 @@ export default function NewOpportunityPage() {
                             <p className="text-xs text-foreground-muted">{file.size}</p>
                           </div>
                         </div>
-                        <button className="text-foreground-muted hover:text-danger transition-colors">
+                        <button
+                          type="button"
+                          onClick={() => removeFile(i)}
+                          className="text-foreground-muted hover:text-danger transition-colors"
+                          aria-label={`Remove ${file.name}`}
+                        >
                           <span className="material-symbols-outlined text-[20px]">close</span>
                         </button>
                       </div>
@@ -268,19 +412,57 @@ export default function NewOpportunityPage() {
             </Card>
 
             {/* Actions */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                <span className="material-symbols-outlined text-[18px] animate-pulse text-accent">
-                  auto_awesome
-                </span>
-                AI PRE-ANALYSIS: Confidence Score Pending...
+                {isAnalyzing ? (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] animate-spin text-accent">
+                      progress_activity
+                    </span>
+                    Running AI Analysis...
+                  </>
+                ) : aiConfidence !== null ? (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] text-success">
+                      check_circle
+                    </span>
+                    AI Score: {aiConfidence}% confidence
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[18px] text-foreground-muted">
+                      auto_awesome
+                    </span>
+                    AI PRE-ANALYSIS: Run to get confidence score
+                  </>
+                )}
               </div>
-              <div className="flex items-center gap-3">
-                <Button variant="ghost">Save Draft</Button>
-                <Button variant="secondary" icon="play_arrow">
-                  Run Simulation
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <Button
+                  variant="ghost"
+                  onClick={handleSaveDraft}
+                  loading={isSavingDraft}
+                  disabled={isSubmitting}
+                >
+                  Save Draft
                 </Button>
-                <Button icon="send">Submit for Review</Button>
+                <Button
+                  variant="secondary"
+                  icon="auto_awesome"
+                  onClick={runAIAnalysis}
+                  loading={isAnalyzing}
+                  disabled={isSubmitting || isSavingDraft}
+                >
+                  Run AI Analysis
+                </Button>
+                <Button
+                  icon="send"
+                  onClick={handleSubmit}
+                  loading={isSubmitting}
+                  disabled={isSavingDraft || isAnalyzing}
+                >
+                  Submit for Review
+                </Button>
               </div>
             </div>
           </div>
@@ -289,8 +471,10 @@ export default function NewOpportunityPage() {
           <div className="lg:col-span-1">
             <Card padding="lg" className="sticky top-6">
               <AIInsightSidebar
-                insights={mockInsights}
-                matchPercentage={84}
+                insights={insights.length > 0 ? insights : [
+                  { id: "placeholder", type: "info", message: "Fill in asset details and run AI analysis to see insights" }
+                ]}
+                matchPercentage={aiConfidence ?? 0}
               />
             </Card>
           </div>

@@ -50,19 +50,21 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         className={cn(baseStyles, variants[variant], sizes[size], className)}
         disabled={disabled || loading}
+        aria-busy={loading}
+        aria-disabled={disabled || loading}
         {...props}
       >
         {loading && (
-          <span className="material-symbols-outlined animate-spin text-[18px]">
+          <span className="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">
             progress_activity
           </span>
         )}
         {!loading && icon && iconPosition === "left" && (
-          <span className="material-symbols-outlined text-[18px]">{icon}</span>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
         )}
         {children}
         {!loading && icon && iconPosition === "right" && (
-          <span className="material-symbols-outlined text-[18px]">{icon}</span>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
         )}
       </button>
     );

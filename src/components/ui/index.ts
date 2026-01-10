@@ -7,3 +7,4 @@ export { ProgressBar, StepProgress, type ProgressBarProps, type StepProgressProp
 export { Avatar, type AvatarProps } from "./Avatar";
 export { Toggle, type ToggleProps } from "./Toggle";
 export { Tabs, TabsList, TabsTrigger, TabsContent, type TabsProps, type TabsListProps, type TabsTriggerProps, type TabsContentProps } from "./Tabs";
+export { ToastProvider, useToast, type Toast, type ToastType } from "./Toast";

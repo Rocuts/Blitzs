@@ -1,0 +1,601 @@
+"use client";
+
+import { useState, useRef, useCallback } from "react";
+import { Button, Card, CardContent, Badge, useToast } from "@/components/ui";
+import { StepProgress } from "@/components/ui/ProgressBar";
+import { cn } from "@/lib/utils";
+import { kycApi } from "@/services";
+
+type VerificationStep = "document" | "biometric" | "review" | "complete";
+
+interface VerificationStatus {
+  documentUploaded: boolean;
+  documentVerified: boolean;
+  biometricCaptured: boolean;
+  biometricVerified: boolean;
+  amlPassed: boolean;
+}
+
+const VERIFICATION_STEPS = [
+  { id: 1, title: "Identity Upload", description: "Government ID" },
+  { id: 2, title: "AML Screening", description: "Background check" },
+  { id: 3, title: "Role Assignment", description: "Access level" },
+  { id: 4, title: "Access Granted", description: "Complete" },
+];
+
+export default function VerifyPage() {
+  const { success, error: showError, info } = useToast();
+  const [currentStep, setCurrentStep] = useState<VerificationStep>("document");
+  const [isUploading, setIsUploading] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const [status, setStatus] = useState<VerificationStatus>({
+    documentUploaded: false,
+    documentVerified: false,
+    biometricCaptured: false,
+    biometricVerified: false,
+    amlPassed: false,
+  });
+
+  const [uploadedFile, setUploadedFile] = useState<{
+    name: string;
+    size: string;
+  } | null>(null);
+
+  // Handle file upload
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file
+    if (file.size > 5 * 1024 * 1024) {
+      showError("File too large", "Please upload a file smaller than 5MB");
+      return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
+    if (!allowedTypes.includes(file.type)) {
+      showError("Invalid file type", "Please upload a JPG, PNG, or PDF file");
+      return;
+    }
+
+    setIsUploading(true);
+    info("Uploading document...", "Please wait while we process your file");
+
+    try {
+      const response = await kycApi.uploadDocument(file, "government_id");
+
+      if (response.success) {
+        setUploadedFile({
+          name: file.name,
+          size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
+        });
+        setStatus((prev) => ({ ...prev, documentUploaded: true }));
+        success("Document uploaded", "Your ID has been uploaded successfully");
+      } else {
+        showError("Upload failed", response.error?.message || "Please try again");
+      }
+    } catch {
+      showError("Upload failed", "An unexpected error occurred");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Start camera for biometric capture
+  const startCamera = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: 640, height: 480 },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setCameraActive(true);
+    } catch {
+      showError(
+        "Camera access denied",
+        "Please allow camera access to continue with biometric verification"
+      );
+    }
+  }, [showError]);
+
+  // Stop camera
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  }, []);
+
+  // Capture biometric
+  const handleCaptureBiometric = async () => {
+    if (!videoRef.current) return;
+
+    setIsCapturing(true);
+    info("Processing biometric data...", "This may take a few seconds");
+
+    // Create a canvas to capture the frame
+    const canvas = document.createElement("canvas");
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx?.drawImage(videoRef.current, 0, 0);
+
+    // Convert to blob
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        showError("Capture failed", "Please try again");
+        setIsCapturing(false);
+        return;
+      }
+
+      const file = new File([blob], "selfie.jpg", { type: "image/jpeg" });
+
+      try {
+        const response = await kycApi.submitBiometric(file);
+
+        if (response.success && response.data?.verified) {
+          setStatus((prev) => ({
+            ...prev,
+            biometricCaptured: true,
+            biometricVerified: true,
+          }));
+          stopCamera();
+          success(
+            "Biometric verified",
+            `Confidence: ${((response.data.confidence || 0) * 100).toFixed(0)}%`
+          );
+          setCurrentStep("review");
+        } else {
+          showError(
+            "Verification failed",
+            "Please ensure good lighting and try again"
+          );
+        }
+      } catch {
+        showError("Verification failed", "An unexpected error occurred");
+      } finally {
+        setIsCapturing(false);
+      }
+    }, "image/jpeg");
+  };
+
+  // Submit for final review
+  const handleSubmitForReview = async () => {
+    try {
+      info("Submitting for review...");
+      const response = await kycApi.submitForReview();
+
+      if (response.success) {
+        setStatus((prev) => ({ ...prev, amlPassed: true }));
+        setCurrentStep("complete");
+        success("Verification complete", "Your account has been verified!");
+      } else {
+        showError("Submission failed", "Please try again");
+      }
+    } catch {
+      showError("Submission failed", "An unexpected error occurred");
+    }
+  };
+
+  // Get current step number for progress
+  const getStepNumber = () => {
+    switch (currentStep) {
+      case "document":
+        return 1;
+      case "biometric":
+        return 2;
+      case "review":
+        return 3;
+      case "complete":
+        return 4;
+      default:
+        return 1;
+    }
+  };
+
+  return (
+    <div className="animate-fade-in">
+      {/* Mobile Logo */}
+      <div className="flex items-center gap-3 mb-6 lg:hidden">
+        <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center">
+          <span className="material-symbols-outlined text-white text-[24px]">
+            account_balance
+          </span>
+        </div>
+        <span className="font-display font-bold text-xl text-foreground">
+          CapitalInvest
+        </span>
+      </div>
+
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <div className="flex items-center gap-2 text-accent text-sm font-bold uppercase tracking-wider mb-2">
+            <span className="material-symbols-outlined text-[16px]">
+              lock_person
+            </span>
+            Secure Protocol
+          </div>
+          <h1 className="text-2xl font-display font-bold text-foreground">
+            Identity Verification
+          </h1>
+          <p className="text-foreground-secondary text-sm mt-1">
+            Complete KYC requirements for immutable role assignment
+          </p>
+        </div>
+        <Badge variant="info" icon="encrypted">
+          End-to-end Encrypted
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column: Main Verification Flow */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Step 1: Document Upload */}
+          <Card padding="lg">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
+                    status.documentUploaded
+                      ? "bg-success text-white"
+                      : currentStep === "document"
+                      ? "bg-accent text-white"
+                      : "bg-background-tertiary text-foreground-muted"
+                  )}
+                >
+                  {status.documentUploaded ? (
+                    <span className="material-symbols-outlined text-[18px]">
+                      check
+                    </span>
+                  ) : (
+                    "1"
+                  )}
+                </div>
+                <h3 className="text-lg font-bold text-foreground">
+                  Government ID Upload
+                </h3>
+              </div>
+              <span className="text-xs text-foreground-muted">
+                Supported: JPG, PNG, PDF
+              </span>
+            </div>
+
+            {!uploadedFile ? (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className={cn(
+                  "border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all",
+                  "hover:border-accent/50 hover:bg-accent/5",
+                  isUploading
+                    ? "border-accent bg-accent/5"
+                    : "border-border-light"
+                )}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                <div className="w-16 h-16 rounded-full bg-background-tertiary flex items-center justify-center mx-auto mb-4">
+                  <span
+                    className={cn(
+                      "material-symbols-outlined text-[32px]",
+                      isUploading
+                        ? "text-accent animate-pulse"
+                        : "text-foreground-muted"
+                    )}
+                  >
+                    {isUploading ? "hourglass_empty" : "cloud_upload"}
+                  </span>
+                </div>
+                <p className="text-foreground font-medium mb-1">
+                  {isUploading
+                    ? "Uploading..."
+                    : "Drag & drop passport or ID"}
+                </p>
+                <p className="text-sm text-foreground-secondary">
+                  or click to browse files
+                </p>
+                {!isUploading && (
+                  <Button className="mt-4" variant="primary" size="sm">
+                    Select File
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between p-4 rounded-lg bg-success/10 border border-success/20">
+                <div className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-success text-[24px]">
+                    description
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {uploadedFile.name}
+                    </p>
+                    <p className="text-xs text-foreground-muted">
+                      {uploadedFile.size}
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="success" icon="check_circle">
+                  Uploaded
+                </Badge>
+              </div>
+            )}
+          </Card>
+
+          {/* Step 2: Biometric Verification */}
+          <Card padding="lg">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
+                    status.biometricVerified
+                      ? "bg-success text-white"
+                      : currentStep === "biometric"
+                      ? "bg-accent text-white"
+                      : "bg-background-tertiary text-foreground-muted"
+                  )}
+                >
+                  {status.biometricVerified ? (
+                    <span className="material-symbols-outlined text-[18px]">
+                      check
+                    </span>
+                  ) : (
+                    "2"
+                  )}
+                </div>
+                <h3 className="text-lg font-bold text-foreground">
+                  Biometric Verification
+                </h3>
+              </div>
+              {cameraActive && (
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
+                  <span className="text-xs font-medium text-foreground">
+                    Camera Active
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div
+              className={cn(
+                "relative aspect-video rounded-xl overflow-hidden",
+                "bg-background-tertiary border border-border-light"
+              )}
+            >
+              {cameraActive ? (
+                <>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Face guide overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-48 h-48 border-2 border-accent/50 rounded-full flex items-center justify-center">
+                      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1 bg-accent/50 animate-[scan_2s_ease-in-out_infinite]" />
+                    </div>
+                  </div>
+                  {/* Scan lines effect */}
+                  <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px]" />
+                </>
+              ) : status.biometricVerified ? (
+                <div className="flex flex-col items-center justify-center h-full">
+                  <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mb-4">
+                    <span className="material-symbols-outlined text-success text-[40px]">
+                      face
+                    </span>
+                  </div>
+                  <p className="text-foreground font-medium">
+                    Biometric Verified
+                  </p>
+                  <p className="text-sm text-foreground-secondary mt-1">
+                    Liveness check passed
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full p-8">
+                  <span className="material-symbols-outlined text-[64px] text-foreground-muted/30 mb-4">
+                    face
+                  </span>
+                  <p className="text-foreground-secondary text-center mb-4">
+                    Position your face within the circle for liveness detection
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setCurrentStep("biometric");
+                      startCamera();
+                    }}
+                    disabled={!status.documentUploaded}
+                    icon="videocam"
+                  >
+                    Start Camera
+                  </Button>
+                </div>
+              )}
+
+              {cameraActive && (
+                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
+                  <Button
+                    variant="secondary"
+                    onClick={stopCamera}
+                    icon="videocam_off"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCaptureBiometric}
+                    loading={isCapturing}
+                    icon="camera"
+                  >
+                    Capture Face Data
+                  </Button>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {/* Actions */}
+          {currentStep === "review" && (
+            <Card padding="lg" className="bg-accent/5 border-accent/20">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-accent text-[24px]">
+                    verified_user
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-bold text-foreground">
+                    Ready for Final Review
+                  </h4>
+                  <p className="text-sm text-foreground-secondary">
+                    Your documents and biometrics have been verified. Submit to
+                    complete KYC.
+                  </p>
+                </div>
+                <Button onClick={handleSubmitForReview} icon="send">
+                  Submit for Review
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          {currentStep === "complete" && (
+            <Card padding="lg" className="bg-success/5 border-success/20">
+              <div className="text-center py-8">
+                <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
+                  <span className="material-symbols-outlined text-success text-[40px]">
+                    check_circle
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-foreground mb-2">
+                  Verification Complete
+                </h3>
+                <p className="text-foreground-secondary mb-6">
+                  Your identity has been verified. You can now access the
+                  platform.
+                </p>
+                <Button
+                  onClick={() => (window.location.href = "/investor")}
+                  icon="arrow_forward"
+                >
+                  Continue to Dashboard
+                </Button>
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Right Column: Status & Info */}
+        <div className="space-y-6">
+          {/* Verification Ledger */}
+          <Card padding="lg">
+            <h4 className="font-bold text-foreground mb-4 pb-3 border-b border-border-light">
+              Verification Ledger
+            </h4>
+            <StepProgress
+              currentStep={getStepNumber()}
+              totalSteps={4}
+              steps={VERIFICATION_STEPS}
+              vertical
+            />
+          </Card>
+
+          {/* Projected Role Card */}
+          <Card padding="lg" className="relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-40 h-40 bg-accent/10 blur-[50px] rounded-full" />
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-medium text-foreground-muted uppercase tracking-wider">
+                Projected Role
+              </span>
+              <span className="material-symbols-outlined text-foreground-muted">
+                {currentStep === "complete" ? "lock_open" : "lock"}
+              </span>
+            </div>
+
+            {currentStep === "complete" ? (
+              <div>
+                <h3 className="text-2xl font-bold text-foreground">Investor</h3>
+                <p className="text-sm text-foreground-secondary mt-1">
+                  Full platform access granted
+                </p>
+                <div className="mt-4 pt-4 border-t border-border-light flex items-center justify-between text-sm">
+                  <span className="text-foreground-muted">Access Level</span>
+                  <Badge variant="success">Level 3</Badge>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="filter blur-sm select-none opacity-50 mb-4">
+                  <div className="h-8 w-3/4 bg-background-tertiary rounded animate-pulse" />
+                  <div className="h-4 w-1/2 bg-background-tertiary rounded animate-pulse mt-2" />
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="bg-background/80 backdrop-blur-sm px-4 py-2 rounded-full border border-border-light text-xs font-medium flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[14px]">
+                      hourglass_empty
+                    </span>
+                    Awaiting Verification
+                  </div>
+                </div>
+                <div className="mt-4 pt-4 border-t border-border-light flex items-center justify-between text-sm text-foreground-muted">
+                  <span>Access Level</span>
+                  <span className="font-mono">TBD</span>
+                </div>
+              </>
+            )}
+          </Card>
+
+          {/* Help Card */}
+          <Card padding="md" className="bg-accent/5 border-accent/20">
+            <div className="flex gap-3">
+              <span className="material-symbols-outlined text-accent shrink-0">
+                info
+              </span>
+              <p className="text-sm text-foreground-secondary">
+                This process typically takes less than 2 minutes. Your assigned
+                role will determine your capital allocation limits.
+              </p>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes scan {
+          0% {
+            top: 0%;
+            opacity: 0;
+          }
+          10% {
+            opacity: 1;
+          }
+          90% {
+            opacity: 1;
+          }
+          100% {
+            top: 100%;
+            opacity: 0;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

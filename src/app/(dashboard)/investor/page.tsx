@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Header, PageHeader } from "@/components/layout";
-import { Card, CardHeader, Button, Badge, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { Header } from "@/components/layout";
+import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { MetricCard, ReputationCard, ImpactCard, DataTable } from "@/components/data-display";
 import { PerformanceChart, AllocationChart } from "@/components/charts";
 import { currentUser, mockPortfolio, mockPortfolioMetrics, mockAssets } from "@/data";
-import { formatCurrency, formatPercentage, truncateAddress } from "@/lib/utils";
+import { formatCurrency, formatPercentage } from "@/lib/utils";
 
 export default function InvestorDashboard() {
   const [timeRange, setTimeRange] = useState("1Y");

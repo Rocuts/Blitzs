@@ -80,7 +80,7 @@ export interface ProjectedCAGR {
 
 export interface AIInsight {
   id: string;
-  type: "suggestion" | "warning" | "info" | "success";
+  type: "suggestion" | "warning" | "info" | "success" | "danger";
   field?: string;
   message: string;
   action?: string;

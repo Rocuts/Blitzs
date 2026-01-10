@@ -27,7 +27,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div className="relative">
           {icon && iconPosition === "left" && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]" aria-hidden="true">
               {icon}
             </span>
           )}
@@ -35,6 +35,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             type={type}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
             className={cn(
               "w-full h-11 px-4 rounded-lg bg-background-tertiary border border-border-light",
               "text-foreground placeholder:text-foreground-muted",
@@ -49,17 +51,19 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {icon && iconPosition === "right" && (
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]" aria-hidden="true">
               {icon}
             </span>
           )}
         </div>
         {(error || helperText) && (
           <p
+            id={error ? `${inputId}-error` : `${inputId}-helper`}
             className={cn(
               "mt-1.5 text-sm",
               error ? "text-danger" : "text-foreground-muted"
             )}
+            role={error ? "alert" : undefined}
           >
             {error || helperText}
           </p>
