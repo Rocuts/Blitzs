@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider } from "./AuthProvider";
+import { LanguageProvider } from "./LanguageProvider";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -10,8 +11,10 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <AuthProvider>
-      <ToastProvider>{children}</ToastProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

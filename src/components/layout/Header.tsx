@@ -1,7 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Avatar, Button, Badge } from "@/components/ui";
+import { useLanguage } from "@/components/providers";
 
 interface HeaderProps {
   title: string;
@@ -22,6 +24,10 @@ export function Header({
   userAvatar,
   notificationCount = 0,
 }: HeaderProps) {
+  const { locale, toggleLocale } = useLanguage();
+  const t = useTranslations("common");
+  const tLang = useTranslations("language");
+
   return (
     <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border-light">
       <div className="flex items-center justify-between h-16 px-6">
@@ -72,7 +78,7 @@ export function Header({
           {/* Search */}
           <button
             className="p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors touch-target flex items-center justify-center"
-            aria-label="Search"
+            aria-label={t("search")}
           >
             <span className="material-symbols-outlined icon-md" aria-hidden="true">search</span>
           </button>
@@ -80,7 +86,7 @@ export function Header({
           {/* Notifications */}
           <button
             className="relative p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors touch-target flex items-center justify-center"
-            aria-label={`Notifications${notificationCount > 0 ? ` (${notificationCount} unread)` : ""}`}
+            aria-label={`${t("notifications")}${notificationCount > 0 ? ` (${t("unreadNotifications", { count: notificationCount })})` : ""}`}
           >
             <span className="material-symbols-outlined icon-md" aria-hidden="true">notifications</span>
             {notificationCount > 0 && (
@@ -88,6 +94,17 @@ export function Header({
                 {notificationCount > 9 ? "9+" : notificationCount}
               </span>
             )}
+          </button>
+
+          {/* Language Toggle */}
+          <button
+            onClick={toggleLocale}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors"
+            aria-label={tLang("toggle")}
+            title={tLang("toggle")}
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+            <span className="uppercase">{locale === "en" ? "ES" : "EN"}</span>
           </button>
 
           {/* User Menu */}

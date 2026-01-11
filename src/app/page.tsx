@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button, Card } from "@/components/ui";
+import { useLanguage } from "@/components/providers";
 import { USER_ROLES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
 
 export default function LandingPage() {
   const router = useRouter();
+  const t = useTranslations("landing");
+  const tAuth = useTranslations("auth");
+  const tRoles = useTranslations("roles");
+  const tLang = useTranslations("language");
+  const { locale, toggleLocale } = useLanguage();
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
   const handleContinue = (action: "login" | "register") => {
@@ -22,7 +29,18 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex relative">
+      {/* Language Toggle - Fixed Position */}
+      <button
+        onClick={toggleLocale}
+        className="fixed top-4 right-4 z-50 flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-foreground-muted hover:text-foreground bg-background-secondary hover:bg-background-tertiary rounded-lg transition-colors shadow-lg border border-border-light"
+        aria-label={tLang("toggle")}
+        title={tLang("toggle")}
+      >
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+        <span className="uppercase font-semibold">{locale === "en" ? "ES" : "EN"}</span>
+      </button>
+
       {/* Left side - Hero */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-accent/20 via-background-secondary to-background-tertiary p-12 flex-col justify-between">
         <div className="flex items-center gap-3">
@@ -38,27 +56,27 @@ export default function LandingPage() {
 
         <div className="space-y-6">
           <h1 className="text-4xl font-display font-bold text-foreground leading-tight">
-            The Future of<br />
-            <span className="text-accent">Investment Management</span>
+            {t("heroTitle")}<br />
+            <span className="text-accent">{t("heroHighlight")}</span>
           </h1>
           <p className="text-lg text-foreground-secondary max-w-md">
-            AI-powered due diligence and blockchain traceability for institutional investors.
+            {t("heroSubtitle")}
           </p>
 
           <div className="flex items-center gap-6 pt-4">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-success">verified</span>
-              <span className="text-sm text-foreground-secondary">SEC Compliant</span>
+              <span className="text-sm text-foreground-secondary">{t("secCompliant")}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-accent">shield</span>
-              <span className="text-sm text-foreground-secondary">Bank-grade Security</span>
+              <span className="text-sm text-foreground-secondary">{t("bankGradeSecurity")}</span>
             </div>
           </div>
         </div>
 
         <div className="text-sm text-foreground-muted">
-          Trusted by 500+ institutional investors worldwide
+          {t("trustedBy")}
         </div>
       </div>
 
@@ -80,10 +98,10 @@ export default function LandingPage() {
           <div className="space-y-6 animate-fade-in">
             <div>
               <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-                Welcome to BLITZS
+                {t("welcomeTitle")}
               </h2>
               <p className="text-foreground-secondary">
-                Select your role to get started
+                {t("selectRolePrompt")}
               </p>
             </div>
 
@@ -115,10 +133,10 @@ export default function LandingPage() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-medium text-foreground">
-                        {role.label}
+                        {tRoles(role.value === "asset_manager" ? "assetManager" : role.value)}
                       </h3>
                       <p className="text-sm text-foreground-secondary mt-0.5">
-                        {role.description}
+                        {tRoles(`${role.value === "asset_manager" ? "assetManager" : role.value}Desc`)}
                       </p>
                     </div>
                     <div
@@ -150,7 +168,7 @@ export default function LandingPage() {
                 disabled={!selectedRole}
                 onClick={() => handleContinue("login")}
               >
-                Sign In
+                {tAuth("signIn")}
               </Button>
               <Button
                 variant="secondary"
@@ -158,18 +176,18 @@ export default function LandingPage() {
                 disabled={!selectedRole}
                 onClick={() => handleContinue("register")}
               >
-                Create Account
+                {tAuth("createAccount")}
               </Button>
             </div>
 
             <p className="text-center text-xs text-foreground-muted pt-4">
-              By continuing, you agree to our{" "}
+              {t("termsNotice")}{" "}
               <a href="/terms" className="text-accent hover:underline">
-                Terms of Service
+                {t("termsOfService")}
               </a>{" "}
-              and{" "}
+              {" "}
               <a href="/privacy" className="text-accent hover:underline">
-                Privacy Policy
+                {t("privacyPolicy")}
               </a>
             </p>
           </div>

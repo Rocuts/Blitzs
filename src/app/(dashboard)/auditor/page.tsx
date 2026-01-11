@@ -2,154 +2,159 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Card, Button, Badge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-type TabType = "registros" | "alertas" | "acceso";
+type TabType = "records" | "alerts" | "access";
 type RecordType = "on-chain" | "off-chain";
-type RecordStatus = "verificado" | "pendiente" | "marcado";
+type RecordStatus = "verified" | "pending" | "flagged";
 
 interface AuditRecord {
   id: string;
-  activo: string;
-  tipo: RecordType;
-  accion: string;
-  fecha: string;
+  asset: string;
+  type: RecordType;
+  action: string;
+  date: string;
   actor: string;
-  estado: RecordStatus;
-  detalles: string;
+  status: RecordStatus;
+  details: string;
   transactionHash?: string;
 }
 
 const mockAuditRecords: AuditRecord[] = [
   {
     id: "rec_1",
-    activo: "MinerX Technologies",
-    tipo: "on-chain",
-    accion: "Token Minting",
-    fecha: "2026-01-15 14:32:00",
+    asset: "MinerX Technologies",
+    type: "on-chain",
+    action: "Token Minting",
+    date: "2026-01-15 14:32:00",
     actor: "Smart Contract",
-    estado: "verificado",
-    detalles: "Emisión de 80,000 tokens a 100 USD cada uno para el levantamiento de capital serie A. Transacción validada por los nodos institucionales.",
+    status: "verified",
+    details: "Issuance of 80,000 tokens at 100 USD each for Series A capital raise. Transaction validated by institutional nodes.",
     transactionHash: "0x7f9fade1c8d57a7af66ab4ead79fade1c8d57a7af66ab4ead7c2c2eb7b11a91385",
   },
   {
     id: "rec_2",
-    activo: "MinerX Technologies",
-    tipo: "off-chain",
-    accion: "Aprobación Comité",
-    fecha: "2026-01-14 10:15:00",
-    actor: "Comité de Inversiones",
-    estado: "verificado",
-    detalles: "Propuesta de inversión aprobada por unanimidad del comité. Score AI: 92/100.",
+    asset: "MinerX Technologies",
+    type: "off-chain",
+    action: "Committee Approval",
+    date: "2026-01-14 10:15:00",
+    actor: "Investment Committee",
+    status: "verified",
+    details: "Investment proposal unanimously approved by committee. AI Score: 92/100.",
   },
   {
     id: "rec_3",
-    activo: "Real Estate con Innovación Modular",
-    tipo: "on-chain",
-    accion: "Distribución de Dividendos",
-    fecha: "2026-01-13 09:00:00",
+    asset: "Modular Innovation Real Estate",
+    type: "on-chain",
+    action: "Dividend Distribution",
+    date: "2026-01-13 09:00:00",
     actor: "Smart Contract",
-    estado: "verificado",
-    detalles: "Distribución automática de dividendos Q4 2025. Total distribuido: $1,850,000 USD.",
+    status: "verified",
+    details: "Automatic dividend distribution Q4 2025. Total distributed: $1,850,000 USD.",
     transactionHash: "0x8a2f5c3d1e9b7a6f4c8d2e1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b3f91",
   },
   {
     id: "rec_4",
-    activo: "Startups Innovation Fund",
-    tipo: "off-chain",
-    accion: "Due Diligence",
-    fecha: "2026-01-12 16:45:00",
-    actor: "Gestor de Activo",
-    estado: "pendiente",
-    detalles: "Revisión de documentación financiera Q3 2025. Pendiente verificación de proyecciones.",
+    asset: "Startups Innovation Fund",
+    type: "off-chain",
+    action: "Due Diligence",
+    date: "2026-01-12 16:45:00",
+    actor: "Asset Manager",
+    status: "pending",
+    details: "Q3 2025 financial documentation review. Pending projection verification.",
   },
   {
     id: "rec_5",
-    activo: "Capital Market Fund",
-    tipo: "on-chain",
-    accion: "Transferencia de Tokens",
-    fecha: "2026-01-11 11:20:00",
-    actor: "Usuario Externo",
-    estado: "marcado",
-    detalles: "Transferencia de 5,000 tokens detectada. Requiere revisión de compliance por volumen inusual.",
+    asset: "Capital Market Fund",
+    type: "on-chain",
+    action: "Token Transfer",
+    date: "2026-01-11 11:20:00",
+    actor: "External User",
+    status: "flagged",
+    details: "Transfer of 5,000 tokens detected. Requires compliance review due to unusual volume.",
     transactionHash: "0xb4c8d2e1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a1b3c59a21",
   },
 ];
 
-type AlertSeverity = "alta" | "media" | "baja";
+type AlertSeverity = "high" | "medium" | "low";
 
 interface Alert {
   id: string;
-  severidad: AlertSeverity;
-  titulo: string;
-  descripcion: string;
-  fecha: string;
-  activo: string;
-  resuelto?: boolean;
+  severity: AlertSeverity;
+  title: string;
+  description: string;
+  date: string;
+  asset: string;
+  resolved?: boolean;
 }
 
 const mockAlerts: Alert[] = [
   {
     id: "alert_1",
-    severidad: "alta",
-    titulo: "Transferencia Inusual",
-    descripcion: "Detectada transferencia de tokens superior al límite establecido",
-    fecha: "2024-01-11",
-    activo: "Centro Comercial Polanco",
-    resuelto: false,
+    severity: "high",
+    title: "Unusual Transfer",
+    description: "Token transfer detected exceeding established limit",
+    date: "2024-01-11",
+    asset: "Polanco Shopping Center",
+    resolved: false,
   },
   {
     id: "alert_2",
-    severidad: "media",
-    titulo: "Documentación Pendiente",
-    descripcion: "Due diligence incompleto para nuevo activo",
-    fecha: "2024-01-12",
-    activo: "Portafolio Energía Renovable",
-    resuelto: false,
+    severity: "medium",
+    title: "Pending Documentation",
+    description: "Incomplete due diligence for new asset",
+    date: "2024-01-12",
+    asset: "Renewable Energy Portfolio",
+    resolved: false,
   },
   {
     id: "alert_3",
-    severidad: "baja",
-    titulo: "Actualización de Valuación",
-    descripcion: "Valuación trimestral pendiente de registro",
-    fecha: "2024-01-10",
-    activo: "Torre Reforma CDMX",
-    resuelto: true,
+    severity: "low",
+    title: "Valuation Update",
+    description: "Quarterly valuation pending registration",
+    date: "2024-01-10",
+    asset: "Reforma Tower CDMX",
+    resolved: true,
   },
 ];
 
 
 export default function AuditorDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabType>("registros");
+  const t = useTranslations("audit");
+  const tCommon = useTranslations("common");
+  const tAuth = useTranslations("auth");
+  const tRoles = useTranslations("roles");
+  const [activeTab, setActiveTab] = useState<TabType>("records");
   const [selectedRecord, setSelectedRecord] = useState<AuditRecord | null>(mockAuditRecords[0]);
 
   const stats = {
-    registrosTotales: mockAuditRecords.length,
-    onChain: mockAuditRecords.filter((r) => r.tipo === "on-chain").length,
-    offChain: mockAuditRecords.filter((r) => r.tipo === "off-chain").length,
-    marcados: mockAuditRecords.filter((r) => r.estado === "marcado").length,
-    alertasActivas: mockAlerts.filter((a) => !a.resuelto).length,
+    totalRecords: mockAuditRecords.length,
+    onChain: mockAuditRecords.filter((r) => r.type === "on-chain").length,
+    offChain: mockAuditRecords.filter((r) => r.type === "off-chain").length,
+    flagged: mockAuditRecords.filter((r) => r.status === "flagged").length,
+    activeAlerts: mockAlerts.filter((a) => !a.resolved).length,
   };
 
   const tabs = [
-    { id: "registros" as TabType, label: "Registros", icon: "list_alt" },
-    { id: "alertas" as TabType, label: "Alertas", icon: "warning" },
-    { id: "acceso" as TabType, label: "Control de Acceso", icon: "security" },
+    { id: "records" as TabType, label: t("records"), icon: "list_alt" },
+    { id: "alerts" as TabType, label: t("alerts"), icon: "warning" },
+    { id: "access" as TabType, label: t("accessControl"), icon: "security" },
   ];
 
-  const getStatusBadge = (estado: RecordStatus) => {
+  const getStatusBadge = (status: RecordStatus) => {
     const config = {
-      verificado: { variant: "success" as const, icon: "check_circle" },
-      pendiente: { variant: "warning" as const, icon: "schedule" },
-      marcado: { variant: "danger" as const, icon: "flag" },
+      verified: { variant: "success" as const, icon: "check_circle" },
+      pending: { variant: "warning" as const, icon: "schedule" },
+      flagged: { variant: "danger" as const, icon: "flag" },
     };
-    return config[estado];
+    return config[status];
   };
 
-  const getTypeBadge = (tipo: RecordType) => {
-    return tipo === "on-chain"
+  const getTypeBadge = (type: RecordType) => {
+    return type === "on-chain"
       ? { color: "bg-accent text-white", icon: "link" }
       : { color: "bg-info text-white", icon: "sync" };
   };
@@ -168,13 +173,13 @@ export default function AuditorDashboard() {
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-accent">shield</span>
             <h1 className="text-lg font-display font-bold text-foreground">
-              Panel de Auditoría
+              {t("auditPanel")}
             </h1>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="secondary" size="sm" icon="download">
-            Exportar Reporte
+            {t("exportReport")}
           </Button>
           <Button
             variant="ghost"
@@ -182,7 +187,7 @@ export default function AuditorDashboard() {
             icon="logout"
             onClick={() => router.push("/")}
           >
-            Salir
+            {tAuth("logout")}
           </Button>
         </div>
       </header>
@@ -196,8 +201,8 @@ export default function AuditorDashboard() {
                 description
               </span>
               <div>
-                <p className="text-2xl font-bold text-foreground">{stats.registrosTotales}</p>
-                <p className="text-xs text-foreground-secondary">Registros Totales</p>
+                <p className="text-2xl font-bold text-foreground">{stats.totalRecords}</p>
+                <p className="text-xs text-foreground-secondary">{t("totalRecords")}</p>
               </div>
             </div>
           </Card>
@@ -206,7 +211,7 @@ export default function AuditorDashboard() {
               <span className="material-symbols-outlined text-accent text-2xl">link</span>
               <div>
                 <p className="text-2xl font-bold text-foreground">{stats.onChain}</p>
-                <p className="text-xs text-foreground-secondary">On-Chain</p>
+                <p className="text-xs text-foreground-secondary">{t("onChain")}</p>
               </div>
             </div>
           </Card>
@@ -215,7 +220,7 @@ export default function AuditorDashboard() {
               <span className="material-symbols-outlined text-info text-2xl">sync</span>
               <div>
                 <p className="text-2xl font-bold text-foreground">{stats.offChain}</p>
-                <p className="text-xs text-foreground-secondary">Off-Chain</p>
+                <p className="text-xs text-foreground-secondary">{t("offChain")}</p>
               </div>
             </div>
           </Card>
@@ -223,8 +228,8 @@ export default function AuditorDashboard() {
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-error text-2xl">flag</span>
               <div>
-                <p className="text-2xl font-bold text-foreground">{stats.marcados}</p>
-                <p className="text-xs text-foreground-secondary">Marcados</p>
+                <p className="text-2xl font-bold text-foreground">{stats.flagged}</p>
+                <p className="text-xs text-foreground-secondary">{tCommon("warning")}</p>
               </div>
             </div>
           </Card>
@@ -234,8 +239,8 @@ export default function AuditorDashboard() {
                 notifications_active
               </span>
               <div>
-                <p className="text-2xl font-bold text-foreground">{stats.alertasActivas}</p>
-                <p className="text-xs text-foreground-secondary">Alertas Activas</p>
+                <p className="text-2xl font-bold text-foreground">{stats.activeAlerts}</p>
+                <p className="text-xs text-foreground-secondary">{t("activeAlerts")}</p>
               </div>
             </div>
           </Card>
@@ -261,7 +266,7 @@ export default function AuditorDashboard() {
         </div>
 
         {/* Tab Content */}
-        {activeTab === "registros" && (
+        {activeTab === "records" && (
           <>
             {/* Audit Records Table */}
             <Card padding="lg">
@@ -270,7 +275,7 @@ export default function AuditorDashboard() {
                   search
                 </span>
                 <h2 className="text-lg font-semibold text-foreground">
-                  Registros de Auditoría
+                  {t("auditRecords")}
                 </h2>
               </div>
 
@@ -279,32 +284,32 @@ export default function AuditorDashboard() {
                   <thead>
                     <tr className="border-b border-border-light">
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Activo
+                        Asset
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Tipo
+                        {t("type")}
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Acción
+                        {t("action")}
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Fecha/Hora
+                        {t("dateTime")}
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Actor
+                        {t("actor")}
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Estado
+                        Status
                       </th>
                       <th className="text-left py-3 px-4 text-xs font-medium text-foreground-muted uppercase tracking-wider">
-                        Acciones
+                        Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {mockAuditRecords.map((record) => {
-                      const typeBadge = getTypeBadge(record.tipo);
-                      const statusBadge = getStatusBadge(record.estado);
+                      const typeBadge = getTypeBadge(record.type);
+                      const statusBadge = getStatusBadge(record.status);
                       const isSelected = selectedRecord?.id === record.id;
 
                       return (
@@ -320,7 +325,7 @@ export default function AuditorDashboard() {
                         >
                           <td className="py-4 px-4">
                             <span className="font-medium text-foreground">
-                              {record.activo}
+                              {record.asset}
                             </span>
                           </td>
                           <td className="py-4 px-4">
@@ -333,14 +338,14 @@ export default function AuditorDashboard() {
                               <span className="material-symbols-outlined text-[14px]">
                                 {typeBadge.icon}
                               </span>
-                              {record.tipo}
+                              {record.type}
                             </span>
                           </td>
                           <td className="py-4 px-4 text-foreground-secondary">
-                            {record.accion}
+                            {record.action}
                           </td>
                           <td className="py-4 px-4 text-foreground-secondary text-sm">
-                            {record.fecha}
+                            {record.date}
                           </td>
                           <td className="py-4 px-4 text-foreground-secondary">
                             {record.actor}
@@ -350,7 +355,7 @@ export default function AuditorDashboard() {
                               <span className="material-symbols-outlined text-[12px] mr-1">
                                 {statusBadge.icon}
                               </span>
-                              {record.estado.charAt(0).toUpperCase() + record.estado.slice(1)}
+                              {record.status.charAt(0).toUpperCase() + record.status.slice(1)}
                             </Badge>
                           </td>
                           <td className="py-4 px-4">
@@ -377,7 +382,7 @@ export default function AuditorDashboard() {
                       description
                     </span>
                     <h2 className="text-lg font-semibold text-foreground">
-                      Detalle del Registro
+                      {t("recordDetails")}
                     </h2>
                   </div>
                   <button className="text-foreground-muted hover:text-foreground">
@@ -389,15 +394,15 @@ export default function AuditorDashboard() {
                   <div className="space-y-4">
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                        Activo
+                        Asset
                       </p>
-                      <p className="font-medium text-foreground">{selectedRecord.activo}</p>
+                      <p className="font-medium text-foreground">{selectedRecord.asset}</p>
                     </div>
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                        Acción
+                        Action
                       </p>
-                      <p className="font-medium text-foreground">{selectedRecord.accion}</p>
+                      <p className="font-medium text-foreground">{selectedRecord.action}</p>
                     </div>
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
@@ -410,42 +415,42 @@ export default function AuditorDashboard() {
                   <div className="space-y-4">
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                        Fecha y Hora
+                        Date and Time
                       </p>
-                      <p className="font-medium text-foreground">{selectedRecord.fecha}</p>
+                      <p className="font-medium text-foreground">{selectedRecord.date}</p>
                     </div>
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                        Estado
+                        Status
                       </p>
-                      <Badge variant={getStatusBadge(selectedRecord.estado).variant} size="sm">
-                        {selectedRecord.estado.charAt(0).toUpperCase() + selectedRecord.estado.slice(1)}
+                      <Badge variant={getStatusBadge(selectedRecord.status).variant} size="sm">
+                        {selectedRecord.status.charAt(0).toUpperCase() + selectedRecord.status.slice(1)}
                       </Badge>
                     </div>
                     <div>
                       <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                        Tipo
+                        Type
                       </p>
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium",
-                          getTypeBadge(selectedRecord.tipo).color
+                          getTypeBadge(selectedRecord.type).color
                         )}
                       >
                         <span className="material-symbols-outlined text-[14px]">
-                          {getTypeBadge(selectedRecord.tipo).icon}
+                          {getTypeBadge(selectedRecord.type).icon}
                         </span>
-                        {selectedRecord.tipo}
+                        {selectedRecord.type}
                       </span>
                     </div>
                   </div>
 
                   <div>
                     <p className="text-xs text-foreground-muted uppercase tracking-wider mb-1">
-                      Detalles
+                      Details
                     </p>
                     <p className="text-sm text-foreground-secondary leading-relaxed">
-                      {selectedRecord.detalles}
+                      {selectedRecord.details}
                     </p>
                   </div>
                 </div>
@@ -453,7 +458,7 @@ export default function AuditorDashboard() {
                 {selectedRecord.transactionHash && (
                   <div className="mt-6 pt-6 border-t border-border-light">
                     <p className="text-xs text-foreground-muted uppercase tracking-wider mb-2">
-                      Transaction Hash
+                      {t("transactionHash")}
                     </p>
                     <div className="bg-background-tertiary rounded-lg p-4">
                       <code className="text-sm text-accent break-all">
@@ -467,45 +472,45 @@ export default function AuditorDashboard() {
           </>
         )}
 
-        {activeTab === "alertas" && (
+        {activeTab === "alerts" && (
           <Card padding="lg">
             <div className="flex items-center gap-2 mb-6">
               <span className="material-symbols-outlined text-warning">warning</span>
               <h2 className="text-lg font-semibold text-foreground">
-                Alertas y Notificaciones
+                {t("alertsAndNotifications")}
               </h2>
             </div>
 
             <div className="space-y-4">
               {mockAlerts.map((alert) => {
                 const severityConfig = {
-                  alta: {
+                  high: {
                     icon: "warning",
                     iconBg: "bg-error/10",
                     iconColor: "text-error",
                     badgeBg: "bg-error",
                     badgeText: "text-white",
-                    label: "Alta",
+                    label: "High",
                   },
-                  media: {
+                  medium: {
                     icon: "schedule",
                     iconBg: "bg-warning/10",
                     iconColor: "text-warning",
                     badgeBg: "bg-warning",
                     badgeText: "text-white",
-                    label: "Media",
+                    label: "Medium",
                   },
-                  baja: {
+                  low: {
                     icon: "trending_up",
                     iconBg: "bg-foreground-muted/10",
                     iconColor: "text-foreground-muted",
                     badgeBg: "bg-foreground-muted/20",
                     badgeText: "text-foreground-secondary",
-                    label: "Baja",
+                    label: "Low",
                   },
                 };
 
-                const config = severityConfig[alert.severidad];
+                const config = severityConfig[alert.severity];
 
                 return (
                   <div
@@ -532,7 +537,7 @@ export default function AuditorDashboard() {
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="font-semibold text-foreground">
-                              {alert.titulo}
+                              {alert.title}
                             </h3>
                             <span
                               className={cn(
@@ -543,31 +548,31 @@ export default function AuditorDashboard() {
                             >
                               {config.label}
                             </span>
-                            {alert.resuelto && (
+                            {alert.resolved && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success/20">
                                 <span className="material-symbols-outlined text-[14px]">
                                   check_circle
                                 </span>
-                                Resuelto
+                                {t("resolved")}
                               </span>
                             )}
                           </div>
                           <p className="text-sm text-foreground-secondary mt-1">
-                            {alert.descripcion}
+                            {alert.description}
                           </p>
                           <div className="flex items-center gap-2 text-xs text-foreground-muted mt-2">
                             <span className="material-symbols-outlined text-[14px]">
                               apartment
                             </span>
-                            <span>{alert.activo}</span>
+                            <span>{alert.asset}</span>
                             <span className="mx-1">•</span>
-                            <span>{alert.fecha}</span>
+                            <span>{alert.date}</span>
                           </div>
                         </div>
                       </div>
-                      {!alert.resuelto && (
+                      {!alert.resolved && (
                         <Button variant="secondary" size="sm">
-                          Revisar
+                          {t("review")}
                         </Button>
                       )}
                     </div>
@@ -578,84 +583,84 @@ export default function AuditorDashboard() {
           </Card>
         )}
 
-        {activeTab === "acceso" && (
+        {activeTab === "access" && (
           <div className="space-y-6">
             {/* Role Permission Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Inversionistas */}
+              {/* Investors */}
               <Card padding="lg">
                 <div className="flex items-center gap-3 mb-3">
                   <span className="material-symbols-outlined text-accent text-2xl">
                     group
                   </span>
-                  <h3 className="font-semibold text-foreground">Inversionistas</h3>
+                  <h3 className="font-semibold text-foreground">{t("investors")}</h3>
                 </div>
                 <p className="text-sm text-foreground-secondary mb-4">
-                  Acceso a resumen de inversión y rendimientos
+                  {t("accessToInvestmentSummary")}
                 </p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Portafolio personal</span>
+                    <span className="text-foreground-secondary">{t("personalPortfolio")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Rendimientos</span>
+                    <span className="text-foreground-secondary">Returns</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Historial de transacciones</span>
+                    <span className="text-foreground-secondary">{t("transactionHistory")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-error text-[18px]">
                       cancel
                     </span>
-                    <span className="text-foreground-secondary">Datos sensibles</span>
+                    <span className="text-foreground-secondary">{t("sensitiveData")}</span>
                   </div>
                 </div>
               </Card>
 
-              {/* Gestores de Activo */}
+              {/* Asset Managers */}
               <Card padding="lg">
                 <div className="flex items-center gap-3 mb-3">
                   <span className="material-symbols-outlined text-warning text-2xl">
                     apartment
                   </span>
-                  <h3 className="font-semibold text-foreground">Gestores de Activo</h3>
+                  <h3 className="font-semibold text-foreground">{t("assetManagers")}</h3>
                 </div>
                 <p className="text-sm text-foreground-secondary mb-4">
-                  Acceso a gestión y propuesta de activos
+                  {t("accessToAssetManagement")}
                 </p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Propuesta de activos</span>
+                    <span className="text-foreground-secondary">{t("assetProposals")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Documentación</span>
+                    <span className="text-foreground-secondary">{t("documentation")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Estado de solicitudes</span>
+                    <span className="text-foreground-secondary">{t("requestStatus")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-error text-[18px]">
                       cancel
                     </span>
-                    <span className="text-foreground-secondary">Aprobación de inversiones</span>
+                    <span className="text-foreground-secondary">{t("investmentApproval")}</span>
                   </div>
                 </div>
               </Card>
@@ -666,35 +671,35 @@ export default function AuditorDashboard() {
                   <span className="material-symbols-outlined text-accent text-2xl">
                     shield
                   </span>
-                  <h3 className="font-semibold text-foreground">Auditor</h3>
+                  <h3 className="font-semibold text-foreground">{tRoles("auditor")}</h3>
                 </div>
                 <p className="text-sm text-foreground-secondary mb-4">
-                  Acceso completo a registros on-chain y off-chain
+                  {t("fullAccessToRecords")}
                 </p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Registros completos</span>
+                    <span className="text-foreground-secondary">{t("completeRecords")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Transacciones blockchain</span>
+                    <span className="text-foreground-secondary">{t("blockchainTransactions")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Logs del sistema</span>
+                    <span className="text-foreground-secondary">{t("systemLogs")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <span className="material-symbols-outlined text-success text-[18px]">
                       check_circle
                     </span>
-                    <span className="text-foreground-secondary">Reportes de auditoría</span>
+                    <span className="text-foreground-secondary">{t("auditReports")}</span>
                   </div>
                 </div>
               </Card>
@@ -707,26 +712,26 @@ export default function AuditorDashboard() {
                   trending_up
                 </span>
                 <h2 className="text-lg font-semibold text-foreground">
-                  Resumen de Accesos
+                  {t("accessSummary")}
                 </h2>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-accent/5 rounded-xl p-4 text-center">
                   <p className="text-3xl font-bold text-accent">156</p>
-                  <p className="text-sm text-foreground-secondary mt-1">Accesos hoy</p>
+                  <p className="text-sm text-foreground-secondary mt-1">{t("accessesToday")}</p>
                 </div>
                 <div className="bg-accent/5 rounded-xl p-4 text-center">
                   <p className="text-3xl font-bold text-accent">42</p>
-                  <p className="text-sm text-foreground-secondary mt-1">Usuarios activos</p>
+                  <p className="text-sm text-foreground-secondary mt-1">{t("activeUsers")}</p>
                 </div>
                 <div className="bg-success/5 rounded-xl p-4 text-center">
                   <p className="text-3xl font-bold text-success">98%</p>
-                  <p className="text-sm text-foreground-secondary mt-1">Accesos autorizados</p>
+                  <p className="text-sm text-foreground-secondary mt-1">{t("authorizedAccesses")}</p>
                 </div>
                 <div className="bg-warning/5 rounded-xl p-4 text-center">
                   <p className="text-3xl font-bold text-warning">3</p>
-                  <p className="text-sm text-foreground-secondary mt-1">Intentos bloqueados</p>
+                  <p className="text-sm text-foreground-secondary mt-1">{t("blockedAttempts")}</p>
                 </div>
               </div>
             </Card>
@@ -735,7 +740,7 @@ export default function AuditorDashboard() {
 
         {/* Footer */}
         <footer className="text-center text-sm text-foreground-muted py-4">
-          © 2026 Sistema de Auditoría Inmobiliaria. Traceability Engine v2.4.1
+          © 2026 Real Estate Audit System. Traceability Engine v2.4.1
         </footer>
       </div>
     </div>

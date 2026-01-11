@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, Button, Input, useToast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { investmentApi, documentService } from "@/services";
@@ -11,10 +12,10 @@ import type { DocumentType } from "@/types/database";
 // Asset types for the selector
 const ASSET_TYPES = [
   { value: "startup", label: "Startup" },
-  { value: "empresa", label: "Empresa" },
+  { value: "empresa", label: "Enterprise" },
   { value: "real_estate", label: "Real Estate" },
-  { value: "mercado_capitales", label: "Mercado de capitales" },
-  { value: "otro", label: "Otro" },
+  { value: "mercado_capitales", label: "Capital Markets" },
+  { value: "otro", label: "Other" },
 ] as const;
 
 type AssetType = (typeof ASSET_TYPES)[number]["value"];
@@ -22,38 +23,38 @@ type AssetType = (typeof ASSET_TYPES)[number]["value"];
 // Required documents per asset type
 const REQUIRED_DOCUMENTS: Record<AssetType, string[]> = {
   startup: [
-    "Pitch Deck Corporativo",
-    "Cap Table Actualizada",
-    "Proyecciones Financieras",
-    "Estatutos de Constitución",
-    "Identificación de Founders",
+    "Corporate Pitch Deck",
+    "Updated Cap Table",
+    "Financial Projections",
+    "Articles of Incorporation",
+    "Founders Identification",
   ],
   empresa: [
-    "Estados Financieros Auditados",
-    "Estructura Corporativa",
-    "Contratos Principales",
-    "Proyecciones Financieras",
-    "Due Diligence Legal",
+    "Audited Financial Statements",
+    "Corporate Structure",
+    "Key Contracts",
+    "Financial Projections",
+    "Legal Due Diligence",
   ],
   real_estate: [
-    "Avalúo del Inmueble",
-    "Título de Propiedad",
-    "Estudio de Mercado",
-    "Proyección de Rentas",
-    "Planos y Permisos",
+    "Property Appraisal",
+    "Title Deed",
+    "Market Study",
+    "Rental Projections",
+    "Plans and Permits",
   ],
   mercado_capitales: [
-    "Prospecto de Inversión",
-    "Estados Financieros",
-    "Calificación de Riesgo",
-    "Análisis de Mercado",
-    "Documentación Regulatoria",
+    "Investment Prospectus",
+    "Financial Statements",
+    "Risk Rating",
+    "Market Analysis",
+    "Regulatory Documentation",
   ],
   otro: [
-    "Descripción del Activo",
-    "Documentación de Respaldo",
-    "Análisis de Riesgo",
-    "Proyecciones Financieras",
+    "Asset Description",
+    "Supporting Documentation",
+    "Risk Analysis",
+    "Financial Projections",
   ],
 };
 
@@ -61,18 +62,18 @@ const REQUIRED_DOCUMENTS: Record<AssetType, string[]> = {
 const EVALUATION_STEPS = [
   {
     number: 1,
-    title: "Análisis de IA",
-    description: "Evaluación automática de riesgo y viabilidad técnica.",
+    title: "AI Analysis",
+    description: "Automatic risk and technical viability assessment.",
   },
   {
     number: 2,
-    title: "Revisión del Comité",
-    description: "Validación manual por expertos financieros.",
+    title: "Committee Review",
+    description: "Manual validation by financial experts.",
   },
   {
     number: 3,
-    title: "Aprobación y Tokenización",
-    description: "Registro final en blockchain y emisión de tokens.",
+    title: "Approval and Tokenization",
+    description: "Final blockchain registration and token issuance.",
   },
 ];
 
@@ -89,6 +90,7 @@ export default function NewOpportunityPage() {
   const router = useRouter();
   const { profile } = useAuth();
   const { success, error: showError, warning } = useToast();
+  const t = useTranslations("opportunities");
   const pitchDeckInputRef = useRef<HTMLInputElement>(null);
   const capTableInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,7 +105,7 @@ export default function NewOpportunityPage() {
     { type: "financial_report", label: "Cap Table", icon: "account_balance", uploaded: false },
   ]);
 
-  const [completedDocs, setCompletedDocs] = useState<Set<string>>(new Set(["Pitch Deck Corporativo"]));
+  const [completedDocs, setCompletedDocs] = useState<Set<string>>(new Set(["Corporate Pitch Deck"]));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
@@ -124,11 +126,11 @@ export default function NewOpportunityPage() {
     ];
 
     if (file.size > maxSize) {
-      warning("File too large", `"${file.name}" exceeds 25MB limit`);
+      warning(t("fileTooLarge"), t("fileTooLargeDesc", { name: file.name }));
       return;
     }
     if (!allowedTypes.includes(file.type)) {
-      warning("Invalid file type", `"${file.name}" must be PDF, DOC, DOCX, XLS, or XLSX`);
+      warning(t("invalidFileType"), t("invalidFileTypeDesc", { name: file.name }));
       return;
     }
 
@@ -139,9 +141,9 @@ export default function NewOpportunityPage() {
     // Mark corresponding required doc as complete
     const slot = documentSlots[slotIndex];
     if (slot.type === "pitch_deck") {
-      setCompletedDocs((prev) => new Set([...prev, "Pitch Deck Corporativo"]));
+      setCompletedDocs((prev) => new Set([...prev, "Corporate Pitch Deck"]));
     } else if (slot.type === "financial_report") {
-      setCompletedDocs((prev) => new Set([...prev, "Cap Table Actualizada"]));
+      setCompletedDocs((prev) => new Set([...prev, "Updated Cap Table"]));
     }
   };
 
@@ -162,12 +164,12 @@ export default function NewOpportunityPage() {
         smartContractEnabled: true,
       });
       if (result.success) {
-        success("Draft saved", "Your opportunity draft has been saved");
+        success(t("draftSaved"), t("draftSavedDesc"));
       } else {
-        showError("Save failed", result.error?.message || "Unable to save draft");
+        showError(t("submissionError"), result.error?.message || t("submissionErrorDesc"));
       }
     } catch {
-      showError("Save error", "Failed to save draft");
+      showError(t("submissionError"), t("submissionErrorDesc"));
     } finally {
       setIsSavingDraft(false);
     }
@@ -175,7 +177,7 @@ export default function NewOpportunityPage() {
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      showError("Validation Error", "Please enter an asset name");
+      showError(t("validationError"), t("pleaseEnterAssetName"));
       return;
     }
 
@@ -196,7 +198,7 @@ export default function NewOpportunityPage() {
       });
 
       if (!result.success || !result.data) {
-        showError("Submission failed", result.error?.message || "Unable to submit opportunity");
+        showError(t("submissionError"), result.error?.message || t("submissionErrorDesc"));
         return;
       }
 
@@ -214,10 +216,10 @@ export default function NewOpportunityPage() {
         await documentService.uploadMultiple(investmentId, filesToUpload);
       }
 
-      success("Evaluation initiated", "Your investment opportunity is now under AI analysis");
+      success(t("evaluationInitiated"), t("evaluationInitiatedDesc"));
       router.push("/manager");
     } catch {
-      showError("Submission error", "Failed to submit opportunity");
+      showError(t("submissionError"), t("submissionErrorDesc"));
     } finally {
       setIsSubmitting(false);
     }
@@ -232,9 +234,9 @@ export default function NewOpportunityPage() {
         <div className="px-6 py-6">
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">New Investment Opportunity</h1>
+              <h1 className="text-2xl font-bold text-foreground">{t("newInvestmentOpportunity")}</h1>
               <p className="text-foreground-secondary mt-1">
-                Fill in the details to start the evaluation and blockchain traceability process.
+                {t("fillDetails")}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -244,14 +246,14 @@ export default function NewOpportunityPage() {
                 loading={isSavingDraft}
                 disabled={isSubmitting}
               >
-                Drafts
+                {t("drafts")}
               </Button>
               <Button
                 onClick={handleSubmit}
                 loading={isSubmitting}
                 disabled={isSavingDraft}
               >
-                Initiate Evaluation
+                {t("initiateEvaluation")}
               </Button>
             </div>
           </div>
@@ -266,7 +268,7 @@ export default function NewOpportunityPage() {
             <Card padding="lg">
               <div className="flex items-center gap-2 mb-6">
                 <span className="material-symbols-outlined text-accent">category</span>
-                <h2 className="text-lg font-semibold text-foreground">Tipo de Activo</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t("assetType")}</h2>
               </div>
               <CardContent>
                 <div className="grid grid-cols-3 gap-3">
@@ -310,28 +312,28 @@ export default function NewOpportunityPage() {
             <Card padding="lg">
               <div className="flex items-center gap-2 mb-6">
                 <span className="material-symbols-outlined text-accent">description</span>
-                <h2 className="text-lg font-semibold text-foreground">General Information</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t("generalInfo")}</h2>
               </div>
               <CardContent className="space-y-6">
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary uppercase tracking-wide mb-2">
-                    Asset Name
+                    {t("assetName")}
                   </label>
                   <Input
                     value={formData.name}
                     onChange={(e) => updateField("name", e.target.value)}
-                    placeholder="e.g. Nexus FinTech Series A"
+                    placeholder={t("assetNamePlaceholder")}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary uppercase tracking-wide mb-2">
-                    Description
+                    {t("description")}
                   </label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => updateField("description", e.target.value)}
-                    placeholder="Provide a detailed description of the investment opportunity, market position and value proposition..."
+                    placeholder={t("descriptionPlaceholder")}
                     rows={5}
                     className="w-full px-4 py-3 rounded-lg bg-background-tertiary border border-border-light text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
                   />
@@ -343,7 +345,7 @@ export default function NewOpportunityPage() {
             <Card padding="lg">
               <div className="flex items-center gap-2 mb-6">
                 <span className="material-symbols-outlined text-accent">folder_open</span>
-                <h2 className="text-lg font-semibold text-foreground">Dynamic Document Uploads</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t("dynamicDocumentUploads")}</h2>
               </div>
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
@@ -368,7 +370,7 @@ export default function NewOpportunityPage() {
                     <span className="material-symbols-outlined text-[32px] text-foreground-muted mb-2 block">
                       {documentSlots[0].uploaded ? "check_circle" : "slideshow"}
                     </span>
-                    <p className="text-sm font-medium text-foreground">Pitch Deck</p>
+                    <p className="text-sm font-medium text-foreground">{t("pitchDeck")}</p>
                     {documentSlots[0].file && (
                       <p className="text-xs text-foreground-muted mt-1">{documentSlots[0].file.name}</p>
                     )}
@@ -395,7 +397,7 @@ export default function NewOpportunityPage() {
                     <span className="material-symbols-outlined text-[32px] text-foreground-muted mb-2 block">
                       {documentSlots[1].uploaded ? "check_circle" : "account_balance"}
                     </span>
-                    <p className="text-sm font-medium text-foreground">Cap Table</p>
+                    <p className="text-sm font-medium text-foreground">{t("capTable")}</p>
                     {documentSlots[1].file && (
                       <p className="text-xs text-foreground-muted mt-1">{documentSlots[1].file.name}</p>
                     )}
@@ -410,7 +412,7 @@ export default function NewOpportunityPage() {
             {/* Evaluation Process */}
             <Card padding="lg">
               <h3 className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-4">
-                PROCESO DE EVALUACIÓN
+                {t("evaluationProcess")}
               </h3>
               <div className="space-y-4">
                 {EVALUATION_STEPS.map((step, index) => (
@@ -443,7 +445,7 @@ export default function NewOpportunityPage() {
             <Card padding="lg">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                  DOCUMENTOS REQUERIDOS
+                  {t("requiredDocuments")}
                 </h3>
                 <span className="px-2 py-0.5 text-[10px] font-medium bg-accent/10 text-accent rounded uppercase">
                   {formData.assetType.replace("_", " ")}
@@ -478,10 +480,9 @@ export default function NewOpportunityPage() {
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-accent text-[20px]">verified</span>
                 <div>
-                  <p className="text-sm font-medium text-accent">Blockchain Traceability Enabled</p>
+                  <p className="text-sm font-medium text-accent">{t("blockchainTraceability")}</p>
                   <p className="text-xs text-foreground-muted mt-1">
-                    All uploaded documents and evaluation steps are cryptographically hashed and logged on the
-                    private ledger for auditable governance.
+                    {t("traceabilityDesc")}
                   </p>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { NAVIGATION_ITEMS, SECONDARY_NAV } from "@/lib/constants";
 import type { UserRole } from "@/types";
@@ -30,6 +31,8 @@ export function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
+  const t = useTranslations("nav");
+  const tRoles = useTranslations("roles");
   const navItems = NAVIGATION_ITEMS[userRole];
 
   const handleNavClick = () => {
@@ -81,6 +84,7 @@ export function Sidebar({
           {navItems.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(item.href + "/");
+            const label = t(item.labelKey);
 
             return (
               <li key={item.href}>
@@ -96,8 +100,8 @@ export function Sidebar({
                     collapsed && "justify-center px-2 min-w-[44px]"
                   )}
                   aria-current={isActive ? "page" : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  title={collapsed ? label : undefined}
                 >
                   <span
                     className="material-symbols-outlined icon-md"
@@ -105,7 +109,7 @@ export function Sidebar({
                   >
                     {item.icon}
                   </span>
-                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && <span>{label}</span>}
                 </Link>
               </li>
             );
@@ -119,6 +123,7 @@ export function Sidebar({
         <ul className="space-y-1" role="list">
           {SECONDARY_NAV.map((item) => {
             const isActive = pathname === item.href;
+            const label = t(item.labelKey);
 
             return (
               <li key={item.href}>
@@ -134,8 +139,8 @@ export function Sidebar({
                     collapsed && "justify-center px-2 min-w-[44px]"
                   )}
                   aria-current={isActive ? "page" : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  title={collapsed ? label : undefined}
                 >
                   <span
                     className="material-symbols-outlined icon-md"
@@ -143,7 +148,7 @@ export function Sidebar({
                   >
                     {item.icon}
                   </span>
-                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && <span>{label}</span>}
                 </Link>
               </li>
             );
@@ -168,7 +173,7 @@ export function Sidebar({
                 {userName}
               </p>
               <p className="text-xs text-foreground-muted capitalize">
-                {userRole.replace("_", " ")}
+                {tRoles(userRole === "asset_manager" ? "assetManager" : userRole)}
               </p>
             </div>
           )}

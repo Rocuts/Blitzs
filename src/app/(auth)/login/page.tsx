@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button, Input, useToast } from "@/components/ui";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { loginSchema, formatZodErrors } from "@/lib/validations";
@@ -16,6 +17,8 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const { signIn } = useAuth();
   const { success, error: showError, info } = useToast();
+  const t = useTranslations("auth");
+  const tRoles = useTranslations("roles");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -48,27 +51,27 @@ export default function LoginPage() {
       setErrors(formattedErrors);
       const firstError = Object.values(formattedErrors)[0]?.[0];
       if (firstError) {
-        showError("Validation Error", firstError);
+        showError(t("validationError"), firstError);
       }
       return;
     }
 
     setIsSubmitting(true);
-    info("Signing in...");
+    info(t("signingIn"));
 
     try {
       const { error } = await signIn(formData.email, formData.password);
 
       if (error) {
-        showError("Sign in failed", "Invalid email or password");
-        setErrors({ password: ["Invalid email or password"] });
+        showError(t("signInFailed"), t("invalidCredentials"));
+        setErrors({ password: [t("invalidCredentials")] });
       } else {
-        success("Welcome back!", "You have successfully signed in");
+        success(t("welcomeBack"), t("welcomeBackMsg"));
         // Redirect based on role or default to investor dashboard
         router.push("/investor");
       }
     } catch {
-      showError("Sign in failed", "An unexpected error occurred");
+      showError(t("signInFailed"), t("unexpectedError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -95,16 +98,16 @@ export default function LoginPage() {
       <div className="space-y-6 animate-slide-up">
         <div>
           <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-            Welcome Back
+            {t("welcomeBack")}
           </h2>
           <p className="text-foreground-secondary">
-            Sign in to your {selectedRole ? selectedRole.replace("_", " ") : ""} account
+            {t("signInToAccount")} {selectedRole ? `(${tRoles(selectedRole === "asset_manager" ? "assetManager" : selectedRole)})` : ""}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Email"
+            label={t("email")}
             type="email"
             placeholder="john@company.com"
             icon="mail"
@@ -116,9 +119,9 @@ export default function LoginPage() {
           />
 
           <Input
-            label="Password"
+            label={t("password")}
             type="password"
-            placeholder="Enter your password"
+            placeholder="••••••••"
             icon="lock"
             value={formData.password}
             onChange={(e) => updateField("password", e.target.value)}
@@ -133,10 +136,10 @@ export default function LoginPage() {
                 type="checkbox"
                 className="w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent cursor-pointer"
               />
-              <span className="text-sm text-foreground-secondary">Remember me</span>
+              <span className="text-sm text-foreground-secondary">{t("rememberMe")}</span>
             </label>
             <a href="/forgot-password" className="text-sm text-accent hover:underline">
-              Forgot password?
+              {t("forgotPassword")}
             </a>
           </div>
 
@@ -146,7 +149,7 @@ export default function LoginPage() {
             loading={isSubmitting}
             disabled={isSubmitting}
           >
-            Sign In
+            {t("signIn")}
           </Button>
         </form>
 
@@ -157,7 +160,7 @@ export default function LoginPage() {
           </div>
           <div className="relative flex justify-center">
             <span className="bg-background px-4 text-sm text-foreground-muted">
-              Or continue with
+              {t("orContinueWith")}
             </span>
           </div>
         </div>
@@ -167,7 +170,7 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => info("OAuth coming soon", "Google sign-in will be available soon")}
+            onClick={() => info(t("oauthComingSoon"), t("googleSignIn"))}
           >
             <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
               <path
@@ -192,7 +195,7 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => info("OAuth coming soon", "LinkedIn sign-in will be available soon")}
+            onClick={() => info(t("oauthComingSoon"), t("linkedinSignIn"))}
           >
             <svg
               className="w-5 h-5 mr-2"
@@ -207,12 +210,12 @@ export default function LoginPage() {
 
         {/* Register Link */}
         <p className="text-center text-sm text-foreground-secondary">
-          Don&apos;t have an account?{" "}
+          {t("noAccount")}{" "}
           <Link
             href={selectedRole ? `/register?role=${selectedRole}` : "/register"}
             className="text-accent hover:underline font-medium"
           >
-            Create account
+            {t("createAccount")}
           </Link>
         </p>
 
@@ -220,7 +223,7 @@ export default function LoginPage() {
         <p className="text-center">
           <Link href="/" className="text-sm text-foreground-muted hover:text-foreground flex items-center justify-center gap-1">
             <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-            Back to role selection
+            {t("backToRoles")}
           </Link>
         </p>
       </div>

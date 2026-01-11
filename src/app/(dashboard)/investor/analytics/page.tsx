@@ -1,25 +1,33 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button } from "@/components/ui";
 import { MetricCard } from "@/components/data-display";
 import { PerformanceChart, AllocationChart } from "@/components/charts";
-import { currentUser, mockPortfolio, mockPortfolioMetrics } from "@/data";
+import { useAuth } from "@/components/providers";
+import { mockPortfolio, mockPortfolioMetrics } from "@/data";
 import { formatCurrency, formatPercentage } from "@/lib/utils";
 
 export default function InvestorAnalyticsPage() {
+  const { profile } = useAuth();
+  const t = useTranslations("investorAnalytics");
+  const tCommon = useTranslations("common");
+  const tTimeRange = useTranslations("timeRange");
   const [timeRange, setTimeRange] = useState("1Y");
+
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "User";
 
   return (
     <div className="min-h-screen">
       <Header
-        title="Analytics"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        title={t("title")}
+        userName={userName}
         notificationCount={3}
         actions={
           <Button variant="secondary" icon="download">
-            Export Report
+            {t("exportReport")}
           </Button>
         }
       />
@@ -28,37 +36,37 @@ export default function InvestorAnalyticsPage() {
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="Portfolio Value"
+            title={t("portfolioValue")}
             value={formatCurrency(mockPortfolio.totalValue)}
             change={{
               value: mockPortfolioMetrics.totalCapitalInvested.change,
-              label: "vs last month",
+              label: tCommon("vsLastMonth"),
             }}
             trend="up"
             icon="account_balance_wallet"
           />
           <MetricCard
-            title="Total Returns"
+            title={t("totalReturns")}
             value={formatPercentage(mockPortfolio.returnPercentage)}
             change={{
               value: mockPortfolioMetrics.netProfitability.percentage,
-              label: "YTD",
+              label: t("ytd"),
             }}
             trend="up"
             icon="trending_up"
             variant="success"
           />
           <MetricCard
-            title="Active Investments"
+            title={t("activeInvestments")}
             value="12"
-            change={{ value: 2, label: "new this month" }}
+            change={{ value: 2, label: t("newThisMonth") }}
             trend="up"
             icon="pie_chart"
           />
           <MetricCard
-            title="Average ROI"
+            title={t("averageRoi")}
             value="18.4%"
-            change={{ value: 3.2, label: "vs benchmark" }}
+            change={{ value: 3.2, label: t("vsBenchmark") }}
             trend="up"
             icon="analytics"
             variant="success"
@@ -68,20 +76,20 @@ export default function InvestorAnalyticsPage() {
         {/* Performance Chart */}
         <Card padding="lg">
           <CardHeader
-            title="Performance Over Time"
+            title={t("performanceOverTime")}
             action={
               <div className="flex items-center gap-1 bg-background-tertiary rounded-lg p-1">
-                {["1M", "3M", "6M", "1Y", "ALL"].map((range) => (
+                {(["1m", "3m", "6m", "1y", "all"] as const).map((range) => (
                   <button
                     key={range}
-                    onClick={() => setTimeRange(range)}
+                    onClick={() => setTimeRange(range.toUpperCase())}
                     className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      timeRange === range
+                      timeRange === range.toUpperCase()
                         ? "bg-accent text-white"
                         : "text-foreground-secondary hover:text-foreground"
                     }`}
                   >
-                    {range}
+                    {tTimeRange(range)}
                   </button>
                 ))}
               </div>
@@ -100,7 +108,7 @@ export default function InvestorAnalyticsPage() {
         {/* Allocation & Sector Analysis */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card padding="lg">
-            <CardHeader title="Asset Allocation" />
+            <CardHeader title={t("assetAllocation")} />
             <AllocationChart
               data={mockPortfolio.allocations.map((a) => ({
                 name: a.label,
@@ -114,7 +122,7 @@ export default function InvestorAnalyticsPage() {
           </Card>
 
           <Card padding="lg">
-            <CardHeader title="Performance by Sector" />
+            <CardHeader title={t("performanceBySector")} />
             <div className="space-y-4 mt-4">
               {[
                 { sector: "Technology", return: 24.5, allocation: 35 },

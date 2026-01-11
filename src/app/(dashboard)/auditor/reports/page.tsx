@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, Select } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-display";
-import { currentUser } from "@/data";
+import { useAuth } from "@/components/providers";
 import { formatDate } from "@/lib/utils";
 
 interface AuditReport {
@@ -25,7 +26,12 @@ const mockReports: AuditReport[] = [
 ];
 
 export default function AuditorReportsPage() {
+  const { profile } = useAuth();
+  const t = useTranslations("auditReports");
+  const tAudit = useTranslations("audit");
   const [typeFilter, setTypeFilter] = useState("");
+
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "User";
 
   const filteredReports = mockReports.filter(
     (report) => !typeFilter || report.type.toLowerCase().includes(typeFilter.toLowerCase())
@@ -34,38 +40,38 @@ export default function AuditorReportsPage() {
   const columns: Column<AuditReport>[] = [
     {
       key: "name",
-      header: "Report Name",
+      header: t("reportName"),
       render: (value) => (
         <span className="font-medium text-foreground">{String(value)}</span>
       ),
     },
     {
       key: "type",
-      header: "Type",
+      header: tAudit("type"),
       render: (value) => (
         <Badge variant="info" size="sm">{String(value)}</Badge>
       ),
     },
     {
       key: "generatedDate",
-      header: "Generated",
+      header: t("generated"),
       render: (value) => formatDate(String(value)),
     },
     {
       key: "findings",
-      header: "Findings",
+      header: t("findings"),
       render: (value) => {
         const count = Number(value);
         return (
           <span className={count > 0 ? "text-warning font-medium" : "text-success"}>
-            {count} {count === 1 ? "issue" : "issues"}
+            {count} {count === 1 ? t("issue") : t("issues")}
           </span>
         );
       },
     },
     {
       key: "status",
-      header: "Status",
+      header: tAudit("status"),
       render: (value) => {
         const status = String(value);
         return (
@@ -73,7 +79,7 @@ export default function AuditorReportsPage() {
             variant={status === "completed" ? "success" : "warning"}
             size="sm"
           >
-            {status === "completed" ? "Completed" : "In Progress"}
+            {status === "completed" ? t("completed") : t("inProgress")}
           </Badge>
         );
       },
@@ -81,22 +87,22 @@ export default function AuditorReportsPage() {
   ];
 
   const reportTypes = [
-    { value: "", label: "All Types" },
-    { value: "quarterly", label: "Quarterly" },
-    { value: "fund", label: "Fund Audit" },
-    { value: "technical", label: "Technical" },
-    { value: "regulatory", label: "Regulatory" },
-    { value: "security", label: "Security" },
+    { value: "", label: t("allTypes") },
+    { value: "quarterly", label: t("quarterly") },
+    { value: "fund", label: t("fundAudit") },
+    { value: "technical", label: t("technical") },
+    { value: "regulatory", label: t("regulatory") },
+    { value: "security", label: t("security") },
   ];
 
   return (
     <div className="min-h-screen">
       <Header
-        title="Audit Reports"
-        subtitle="View and generate audit reports"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        userName={userName}
         actions={
-          <Button icon="add">Generate Report</Button>
+          <Button icon="add">{t("generateReport")}</Button>
         }
       />
 
@@ -104,23 +110,23 @@ export default function AuditorReportsPage() {
         {/* Summary */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Reports</p>
+            <p className="text-sm text-foreground-secondary">{t("totalReports")}</p>
             <p className="text-2xl font-bold text-foreground mt-1">{mockReports.length}</p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Completed</p>
+            <p className="text-sm text-foreground-secondary">{t("completed")}</p>
             <p className="text-2xl font-bold text-success mt-1">
               {mockReports.filter((r) => r.status === "completed").length}
             </p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">In Progress</p>
+            <p className="text-sm text-foreground-secondary">{t("inProgress")}</p>
             <p className="text-2xl font-bold text-warning mt-1">
               {mockReports.filter((r) => r.status === "in_progress").length}
             </p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Findings</p>
+            <p className="text-sm text-foreground-secondary">{t("totalFindings")}</p>
             <p className="text-2xl font-bold text-foreground mt-1">
               {mockReports.reduce((sum, r) => sum + r.findings, 0)}
             </p>
@@ -137,7 +143,7 @@ export default function AuditorReportsPage() {
               className="w-[200px]"
             />
             <Button variant="secondary" icon="calendar_today">
-              Date Range
+              {t("dateRange")}
             </Button>
           </div>
         </Card>
@@ -145,10 +151,10 @@ export default function AuditorReportsPage() {
         {/* Reports Table */}
         <Card padding="lg">
           <CardHeader
-            title="All Reports"
+            title={t("allReports")}
             action={
               <Button variant="ghost" size="sm" icon="download">
-                Export All
+                {t("exportAll")}
               </Button>
             }
           />

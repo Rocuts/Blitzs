@@ -1,24 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button } from "@/components/ui";
 import { MetricCard } from "@/components/data-display";
 import { PerformanceChart } from "@/components/charts";
-import { currentUser, mockPortfolio } from "@/data";
+import { useAuth } from "@/components/providers";
+import { mockPortfolio } from "@/data";
 
 export default function CommitteeAnalyticsPage() {
+  const { profile } = useAuth();
+  const t = useTranslations("committee");
+  const tCommon = useTranslations("common");
+  const tTimeRange = useTranslations("timeRange");
   const [timeRange, setTimeRange] = useState("1Y");
+
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : t("committeeMember");
 
   return (
     <div className="min-h-screen">
       <Header
-        title="Committee Analytics"
-        subtitle="Review performance metrics and trends"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        title={t("analyticsTitle")}
+        subtitle={t("analyticsSubtitle")}
+        userName={userName}
         actions={
           <Button variant="secondary" icon="download">
-            Export Report
+            {tCommon("export")}
           </Button>
         }
       />
@@ -27,31 +35,31 @@ export default function CommitteeAnalyticsPage() {
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="Total Reviewed"
+            title={t("totalReviewed")}
             value="156"
-            change={{ value: 23, label: "this month" }}
+            change={{ value: 23, label: t("thisMonth") }}
             trend="up"
             icon="fact_check"
           />
           <MetricCard
-            title="Approval Rate"
+            title={t("approvalRate")}
             value="72%"
-            change={{ value: 5, label: "vs last month" }}
+            change={{ value: 5, label: tCommon("vsLastMonth") }}
             trend="up"
             icon="check_circle"
             variant="success"
           />
           <MetricCard
-            title="Avg Review Time"
+            title={t("avgReviewTime")}
             value="3.2 days"
-            change={{ value: -0.5, label: "days improved" }}
+            change={{ value: -0.5, label: t("daysImproved") }}
             trend="up"
             icon="schedule"
           />
           <MetricCard
-            title="Pending Reviews"
+            title={t("pendingReviews")}
             value="12"
-            change={{ value: -3, label: "from yesterday" }}
+            change={{ value: -3, label: t("fromYesterday") }}
             trend="up"
             icon="pending_actions"
             variant="warning"
@@ -61,20 +69,20 @@ export default function CommitteeAnalyticsPage() {
         {/* Review Trends */}
         <Card padding="lg">
           <CardHeader
-            title="Review Trends"
+            title={t("reviewTrends")}
             action={
               <div className="flex items-center gap-1 bg-background-tertiary rounded-lg p-1">
-                {["1M", "3M", "6M", "1Y", "ALL"].map((range) => (
+                {(["1m", "3m", "6m", "1y", "all"] as const).map((range) => (
                   <button
                     key={range}
-                    onClick={() => setTimeRange(range)}
+                    onClick={() => setTimeRange(range.toUpperCase())}
                     className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      timeRange === range
+                      timeRange === range.toUpperCase()
                         ? "bg-accent text-white"
                         : "text-foreground-secondary hover:text-foreground"
                     }`}
                   >
-                    {range}
+                    {tTimeRange(range)}
                   </button>
                 ))}
               </div>
@@ -93,7 +101,7 @@ export default function CommitteeAnalyticsPage() {
         {/* Breakdown */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card padding="lg">
-            <CardHeader title="Decisions by Sector" />
+            <CardHeader title={t("decisionsBySector")} />
             <div className="space-y-4 mt-4">
               {[
                 { sector: "Technology", approved: 28, rejected: 8 },
@@ -106,7 +114,7 @@ export default function CommitteeAnalyticsPage() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-medium text-foreground">{item.sector}</span>
                     <span className="text-xs text-foreground-secondary">
-                      {item.approved} approved / {item.rejected} rejected
+                      {item.approved} {t("approved")} / {item.rejected} {t("rejected")}
                     </span>
                   </div>
                   <div className="h-2 bg-background-tertiary rounded-full overflow-hidden flex">
@@ -125,7 +133,7 @@ export default function CommitteeAnalyticsPage() {
           </Card>
 
           <Card padding="lg">
-            <CardHeader title="Committee Member Activity" />
+            <CardHeader title={t("committeeMemberActivity")} />
             <div className="space-y-4 mt-4">
               {[
                 { name: "John Smith", reviews: 45, avgTime: "2.1 days" },
@@ -143,7 +151,7 @@ export default function CommitteeAnalyticsPage() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium text-foreground">{member.reviews} reviews</p>
-                    <p className="text-xs text-foreground-secondary">Avg: {member.avgTime}</p>
+                    <p className="text-xs text-foreground-secondary">{t("avg")} {member.avgTime}</p>
                   </div>
                 </div>
               ))}

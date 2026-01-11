@@ -52,7 +52,7 @@ export const aiApi = {
     if (data.name && data.name.length > 5) {
       insights.push({
         type: "success",
-        message: "Asset name follows best practices for institutional investors.",
+        message: "Asset name follows best practices for investors.",
       });
       score += 5;
     }
@@ -86,7 +86,7 @@ export const aiApi = {
     } else if (data.targetAmount && data.targetAmount >= 5000000) {
       insights.push({
         type: "success",
-        message: "Target amount is well-suited for institutional investors.",
+        message: "Target amount is well-suited for investors.",
       });
       score += 5;
     }

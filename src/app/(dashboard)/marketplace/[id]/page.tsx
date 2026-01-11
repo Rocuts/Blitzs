@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, ProgressBar } from "@/components/ui";
 import { Timeline, DataTable, type Column } from "@/components/data-display";
@@ -22,12 +23,7 @@ interface TabItem {
   label: string;
 }
 
-const tabs: TabItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "performance", label: "Performance Metrics" },
-  { id: "traceability", label: "Blockchain Traceability" },
-  { id: "governance", label: "Governance & Voting" },
-];
+// Tabs will be defined inside component to use translations
 
 // Extended investment type with additional detail fields
 interface InvestmentDetail extends Partial<Investment> {
@@ -252,6 +248,14 @@ export default function InvestmentDetailPage() {
   const params = useParams();
   const { profile } = useAuth();
   const { success, error: showError } = useToast();
+  const t = useTranslations("marketplace");
+
+  const tabs: TabItem[] = [
+    { id: "overview", label: t("overview") },
+    { id: "performance", label: t("performanceMetrics") },
+    { id: "traceability", label: t("blockchainTraceability") },
+    { id: "governance", label: t("governanceVoting") },
+  ];
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [timeRange, setTimeRange] = useState<"1M" | "6M" | "1Y" | "All">("1Y");
@@ -306,22 +310,22 @@ export default function InvestmentDetailPage() {
   const verificationColumns: Column<VerificationEvent>[] = [
     {
       key: "event",
-      header: "EVENT",
+      header: t("event"),
       render: (value) => <span className="font-medium text-foreground">{String(value)}</span>,
     },
     {
       key: "auditor",
-      header: "AUDITOR",
+      header: t("auditor"),
       render: (value) => <span className="text-foreground-secondary">{String(value)}</span>,
     },
     {
       key: "timestamp",
-      header: "TIMESTAMP",
+      header: t("timestamp"),
       render: (value) => <span className="text-foreground-secondary">{formatDate(String(value), "short")}</span>,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: t("status"),
       render: (value) => (
         <Badge variant={value === "passed" ? "success" : value === "pending" ? "warning" : "danger"} size="sm">
           {String(value)}
@@ -330,7 +334,7 @@ export default function InvestmentDetailPage() {
     },
     {
       key: "tx_hash",
-      header: "TX HASH",
+      header: t("txHash"),
       render: (value) => (
         <code className="text-xs text-accent font-mono">{String(value)}</code>
       ),
@@ -340,11 +344,11 @@ export default function InvestmentDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header title="Investment Details" userName={userName} />
+        <Header title={t("investmentDetails")} userName={userName} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading investment details...</p>
+            <p className="text-foreground-secondary">{t("loadingDetails")}</p>
           </div>
         </div>
       </div>
@@ -354,15 +358,15 @@ export default function InvestmentDetailPage() {
   if (!investment) {
     return (
       <div className="min-h-screen">
-        <Header title="Investment Not Found" userName={userName} />
+        <Header title={t("investmentNotFound")} userName={userName} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <span className="material-symbols-outlined text-6xl text-foreground-muted mb-4">
               error_outline
             </span>
-            <p className="text-foreground-secondary mb-4">Investment not found</p>
+            <p className="text-foreground-secondary mb-4">{t("investmentNotFound")}</p>
             <Link href="/marketplace">
-              <Button>Back to Marketplace</Button>
+              <Button>{t("backToMarketplace")}</Button>
             </Link>
           </div>
         </div>
@@ -378,9 +382,9 @@ export default function InvestmentDetailPage() {
         title=""
         userName={userName}
         breadcrumbs={[
-          { label: "Marketplace", href: "/marketplace" },
-          { label: investment.sector || "Investment" },
-          { label: investment.name || "Details" },
+          { label: t("title"), href: "/marketplace" },
+          { label: investment.sector || t("investment") },
+          { label: investment.name || t("details") },
         ]}
       />
 
@@ -416,7 +420,7 @@ export default function InvestmentDetailPage() {
                       {investment.name}
                     </h1>
                     <Badge variant="success" size="sm" icon="circle">
-                      LIVE
+                      {t("live")}
                     </Badge>
                   </div>
                   <p className="text-foreground-secondary mb-2">
@@ -435,10 +439,10 @@ export default function InvestmentDetailPage() {
                 {/* Action Buttons */}
                 <div className="flex items-center gap-3">
                   <Button variant="secondary" icon="edit">
-                    Manage
+                    {t("manage")}
                   </Button>
                   <Button icon="download">
-                    Download Verified Report
+                    {t("downloadReport")}
                   </Button>
                 </div>
               </div>
@@ -476,7 +480,7 @@ export default function InvestmentDetailPage() {
               <Card padding="lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm text-foreground-secondary mb-1">Invested Capital</p>
+                    <p className="text-sm text-foreground-secondary mb-1">{t("investedCapital")}</p>
                     <p className="text-3xl font-display font-bold text-foreground">
                       ${((investment.current_nav || 0) / 1000000).toFixed(2)}M
                     </p>
@@ -491,7 +495,7 @@ export default function InvestmentDetailPage() {
               <Card padding="lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm text-foreground-secondary mb-1">12M ROI</p>
+                    <p className="text-sm text-foreground-secondary mb-1">{t("roi12m")}</p>
                     <p className="text-3xl font-display font-bold text-foreground">
                       {investment.roi_12m || 0}%
                     </p>
@@ -499,7 +503,7 @@ export default function InvestmentDetailPage() {
                       <span className="material-symbols-outlined text-[14px] text-accent">
                         verified
                       </span>
-                      <span className="text-xs text-foreground-muted">On-chain Verified</span>
+                      <span className="text-xs text-foreground-muted">{t("onChainVerified")}</span>
                     </div>
                   </div>
                   <Badge variant="success" size="sm">
@@ -511,7 +515,7 @@ export default function InvestmentDetailPage() {
               <Card padding="lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm text-foreground-secondary mb-1">Carbon Offsets</p>
+                    <p className="text-sm text-foreground-secondary mb-1">{t("carbonOffsets")}</p>
                     <p className="text-3xl font-display font-bold text-foreground">
                       {((investment.carbon_offsets || 0) / 1000).toFixed(1)}k
                       <span className="text-lg font-normal text-foreground-muted ml-1">tCO2e</span>
@@ -519,12 +523,12 @@ export default function InvestmentDetailPage() {
                     {investment.esg_certified && (
                       <div className="flex items-center gap-2 mt-2">
                         <span className="w-2 h-2 rounded-full bg-success"></span>
-                        <span className="text-xs text-success">ESG Certified</span>
+                        <span className="text-xs text-success">{t("esgCertified")}</span>
                       </div>
                     )}
                   </div>
                   <Badge variant="info" size="sm">
-                    Target met
+                    {t("targetMet")}
                   </Badge>
                 </div>
               </Card>
@@ -532,7 +536,7 @@ export default function InvestmentDetailPage() {
               <Card padding="lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm text-foreground-secondary mb-1">Reputation Score</p>
+                    <p className="text-sm text-foreground-secondary mb-1">{t("reputationScore")}</p>
                     <div className="flex items-center gap-2">
                       <p className="text-3xl font-display font-bold text-foreground">
                         {investment.esg_score || 85}
@@ -543,11 +547,11 @@ export default function InvestmentDetailPage() {
                       <span className="material-symbols-outlined text-[14px] text-success">
                         trending_up
                       </span>
-                      <span className="text-xs text-foreground-muted">Top 15% of assets</span>
+                      <span className="text-xs text-foreground-muted">{t("topPercent", { percent: 15 })}</span>
                     </div>
                   </div>
                   <Badge variant="warning" size="sm">
-                    Elite
+                    {t("elite")}
                   </Badge>
                 </div>
               </Card>
@@ -560,16 +564,16 @@ export default function InvestmentDetailPage() {
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className="font-display font-semibold text-foreground text-lg">
-                      Investment Performance & Impact
+                      {t("performanceImpact")}
                     </h3>
                     <div className="flex items-center gap-4 mt-2">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-accent"></span>
-                        <span className="text-xs text-foreground-muted">HISTORICAL ROI</span>
+                        <span className="text-xs text-foreground-muted">{t("historicalRoi")}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-success"></span>
-                        <span className="text-xs text-foreground-muted">ENVIRONMENTAL IMPACT</span>
+                        <span className="text-xs text-foreground-muted">{t("environmentalImpact")}</span>
                       </div>
                     </div>
                   </div>
@@ -609,16 +613,16 @@ export default function InvestmentDetailPage() {
                       info
                     </span>
                     <h3 className="font-display font-semibold text-foreground">
-                      Asset Overview
+                      {t("assetOverview")}
                     </h3>
                   </div>
                   <p className="text-sm text-foreground-secondary leading-relaxed mb-4">
                     {investment.overview}
                   </p>
                   <div className="flex items-center justify-between pt-4 border-t border-border-light">
-                    <span className="text-sm text-foreground-muted">ESG ALIGNMENT</span>
+                    <span className="text-sm text-foreground-muted">{t("esgAlignment")}</span>
                     <span className="text-sm font-semibold text-success">
-                      SCORE: {investment.esg_score || 0}/100
+                      {t("score")}: {investment.esg_score || 0}/100
                     </span>
                   </div>
                 </Card>
@@ -627,10 +631,10 @@ export default function InvestmentDetailPage() {
                 <Card padding="lg">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-display font-semibold text-foreground">
-                      Lifecycle Timeline
+                      {t("lifecycleTimeline")}
                     </h3>
                     <Badge variant="success" size="sm">
-                      LATEST: OPERATIONAL
+                      {t("latestOperational")}
                     </Badge>
                   </div>
                   <div className="space-y-4">
@@ -667,10 +671,10 @@ export default function InvestmentDetailPage() {
             <Card padding="lg">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-display font-semibold text-foreground text-lg">
-                  Verification Ledger
+                  {t("verificationLedger")}
                 </h3>
                 <Button variant="ghost" size="sm" icon="open_in_new">
-                  View Full Ledger
+                  {t("viewFullLedger")}
                 </Button>
               </div>
               <DataTable
@@ -691,14 +695,13 @@ export default function InvestmentDetailPage() {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-display font-semibold text-foreground text-lg mb-2">
-                    Investment Assurance
+                    {t("investmentAssurance")}
                   </h3>
                   <p className="text-sm text-foreground-secondary mb-4">
-                    This asset is fully backed by real-world legal contracts mirrored on-chain.
-                    All financial and environmental claims are cryptographically signed.
+                    {t("assuranceDesc")}
                   </p>
                   <Button variant="secondary" icon="description">
-                    Legal Documentation
+                    {t("legalDocumentation")}
                   </Button>
                 </div>
               </div>
@@ -708,24 +711,24 @@ export default function InvestmentDetailPage() {
 
         {activeTab === "performance" && (
           <Card padding="lg">
-            <CardHeader title="Performance Metrics" description="Detailed performance analysis" />
+            <CardHeader title={t("performanceMetrics")} description={t("detailedPerformance")} />
             <div className="py-12 text-center text-foreground-muted">
               <span className="material-symbols-outlined text-4xl mb-2">analytics</span>
-              <p>Detailed performance metrics coming soon</p>
+              <p>{t("performanceComingSoon")}</p>
             </div>
           </Card>
         )}
 
         {activeTab === "traceability" && (
           <Card padding="lg">
-            <CardHeader title="Blockchain Traceability" description="Full audit trail and verification history" />
+            <CardHeader title={t("blockchainTraceability")} description={t("fullAuditTrail")} />
             <div className="mt-6">
               <Timeline
                 entries={(investment.verification_events || []).map((event) => ({
                   id: event.id,
                   date: event.timestamp,
                   title: event.event,
-                  description: `Audited by ${event.auditor}`,
+                  description: t("auditedBy", { auditor: event.auditor }),
                   status: event.status === "passed" ? "VERIFIED" : "PENDING",
                   hash: event.tx_hash,
                 }))}
@@ -736,10 +739,10 @@ export default function InvestmentDetailPage() {
 
         {activeTab === "governance" && (
           <Card padding="lg">
-            <CardHeader title="Governance & Voting" description="Participate in asset governance" />
+            <CardHeader title={t("governanceVoting")} description={t("participateGovernance")} />
             <div className="py-12 text-center text-foreground-muted">
               <span className="material-symbols-outlined text-4xl mb-2">how_to_vote</span>
-              <p>Governance features coming soon</p>
+              <p>{t("governanceComingSoon")}</p>
             </div>
           </Card>
         )}

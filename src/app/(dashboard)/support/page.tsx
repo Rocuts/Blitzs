@@ -1,67 +1,52 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, CardContent, Button, Input, Badge, useToast } from "@/components/ui";
-import { currentUser } from "@/data";
+import { useAuth } from "@/components/providers";
 import { cn } from "@/lib/utils";
 
-const FAQ_ITEMS = [
-  {
-    question: "How do I track my investments?",
-    answer:
-      "Navigate to your Dashboard to see real-time portfolio performance. You can view detailed metrics, ROI calculations, and historical data for each investment.",
-  },
-  {
-    question: "What is the KYC verification process?",
-    answer:
-      "KYC (Know Your Customer) verification requires uploading a government-issued ID and completing biometric verification. This ensures compliance with financial regulations and protects all users.",
-  },
-  {
-    question: "How does blockchain traceability work?",
-    answer:
-      "Every investment milestone is recorded on-chain as an immutable record. You can view the audit trail for any investment, including timestamps and transaction hashes.",
-  },
-  {
-    question: "What are the different user roles?",
-    answer:
-      "BLITZS supports four roles: Investors (track portfolios), Asset Managers (submit opportunities), Committee Members (review proposals), and Auditors (access audit trails).",
-  },
-  {
-    question: "How is my data secured?",
-    answer:
-      "We use end-to-end encryption for all sensitive data, two-factor authentication, and blockchain-based record keeping for immutable audit trails.",
-  },
-];
-
 export default function SupportPage() {
+  const { profile } = useAuth();
   const { success, info } = useToast();
+  const t = useTranslations("support");
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
   const [ticketSubject, setTicketSubject] = useState("");
   const [ticketMessage, setTicketMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const FAQ_ITEMS = [
+    { question: t("faqQ1"), answer: t("faqA1") },
+    { question: t("faqQ2"), answer: t("faqA2") },
+    { question: t("faqQ3"), answer: t("faqA3") },
+    { question: t("faqQ4"), answer: t("faqA4") },
+    { question: t("faqQ5"), answer: t("faqA5") },
+  ];
+
   const handleSubmitTicket = async () => {
     if (!ticketSubject.trim() || !ticketMessage.trim()) {
-      info("Please fill in all fields");
+      info(t("fillAllFields"));
       return;
     }
 
     setIsSubmitting(true);
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    success("Ticket submitted", "We'll respond within 24 hours");
+    success(t("ticketSubmitted"), t("ticketSubmittedDesc"));
     setTicketSubject("");
     setTicketMessage("");
     setIsSubmitting(false);
   };
 
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "User";
+
   return (
     <div className="min-h-screen">
       <Header
-        title="Support Center"
-        subtitle="Get help with your account and investments"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
-        breadcrumbs={[{ label: "Support" }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        userName={userName}
+        breadcrumbs={[{ label: t("breadcrumb") }]}
       />
 
       <div className="p-6 max-w-4xl">
@@ -71,7 +56,7 @@ export default function SupportPage() {
             padding="md"
             hover
             className="cursor-pointer"
-            onClick={() => info("Documentation", "Opening documentation...")}
+            onClick={() => info(t("documentation"), t("openingDocs"))}
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
@@ -80,9 +65,9 @@ export default function SupportPage() {
                 </span>
               </div>
               <div>
-                <h3 className="font-medium text-foreground">Documentation</h3>
+                <h3 className="font-medium text-foreground">{t("documentation")}</h3>
                 <p className="text-sm text-foreground-secondary">
-                  Browse guides & tutorials
+                  {t("browseGuides")}
                 </p>
               </div>
             </div>
@@ -92,7 +77,7 @@ export default function SupportPage() {
             padding="md"
             hover
             className="cursor-pointer"
-            onClick={() => info("API Reference", "Opening API docs...")}
+            onClick={() => info(t("apiReference"), t("openingApiDocs"))}
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-success/10 flex items-center justify-center">
@@ -101,9 +86,9 @@ export default function SupportPage() {
                 </span>
               </div>
               <div>
-                <h3 className="font-medium text-foreground">API Reference</h3>
+                <h3 className="font-medium text-foreground">{t("apiReference")}</h3>
                 <p className="text-sm text-foreground-secondary">
-                  Integration documentation
+                  {t("integrationDocs")}
                 </p>
               </div>
             </div>
@@ -113,7 +98,7 @@ export default function SupportPage() {
             padding="md"
             hover
             className="cursor-pointer"
-            onClick={() => info("Status", "All systems operational")}
+            onClick={() => info(t("systemStatus"), t("allSystemsOperational"))}
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center">
@@ -122,9 +107,9 @@ export default function SupportPage() {
                 </span>
               </div>
               <div>
-                <h3 className="font-medium text-foreground">System Status</h3>
+                <h3 className="font-medium text-foreground">{t("systemStatus")}</h3>
                 <p className="text-sm text-foreground-secondary">
-                  Check service health
+                  {t("checkServiceHealth")}
                 </p>
               </div>
             </div>
@@ -135,8 +120,8 @@ export default function SupportPage() {
           {/* FAQ Section */}
           <Card padding="lg">
             <CardHeader
-              title="Frequently Asked Questions"
-              description="Quick answers to common questions"
+              title={t("faqTitle")}
+              description={t("faqSubtitle")}
             />
             <CardContent className="mt-4">
               <div className="space-y-2">
@@ -178,25 +163,25 @@ export default function SupportPage() {
           {/* Contact Form */}
           <Card padding="lg">
             <CardHeader
-              title="Submit a Ticket"
-              description="Can't find what you're looking for? Send us a message"
+              title={t("submitTicketTitle")}
+              description={t("submitTicketSubtitle")}
             />
             <CardContent className="space-y-4 mt-4">
               <Input
-                label="Subject"
-                placeholder="Brief description of your issue"
+                label={t("subject")}
+                placeholder={t("subjectPlaceholder")}
                 value={ticketSubject}
                 onChange={(e) => setTicketSubject(e.target.value)}
               />
 
               <div>
                 <label className="block text-sm font-medium text-foreground mb-2">
-                  Message
+                  {t("message")}
                 </label>
                 <textarea
                   value={ticketMessage}
                   onChange={(e) => setTicketMessage(e.target.value)}
-                  placeholder="Describe your issue in detail..."
+                  placeholder={t("messagePlaceholder")}
                   rows={5}
                   className="w-full px-4 py-3 rounded-lg bg-background-tertiary border border-border-light text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
                 />
@@ -204,14 +189,14 @@ export default function SupportPage() {
 
               <div className="flex items-center justify-between">
                 <p className="text-sm text-foreground-muted">
-                  We typically respond within 24 hours
+                  {t("responseSLA")}
                 </p>
                 <Button
                   onClick={handleSubmitTicket}
                   loading={isSubmitting}
                   icon="send"
                 >
-                  Submit Ticket
+                  {t("submitTicketButton")}
                 </Button>
               </div>
             </CardContent>
@@ -228,22 +213,22 @@ export default function SupportPage() {
                 </div>
                 <div>
                   <h3 className="font-medium text-foreground">
-                    Need immediate assistance?
+                    {t("needImmediateAssistance")}
                   </h3>
                   <p className="text-sm text-foreground-secondary">
-                    Our support team is available 24/7
+                    {t("supportAvailable")}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant="success" icon="check_circle">
-                  Online
+                  {t("online")}
                 </Badge>
                 <Button
                   variant="secondary"
-                  onClick={() => info("Live Chat", "Starting live chat...")}
+                  onClick={() => info(t("startLiveChat"), t("startingLiveChat"))}
                 >
-                  Start Live Chat
+                  {t("startLiveChat")}
                 </Button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, DemoBanner, ConfirmDialog } from "@/components/ui";
 import { RiskSummary } from "@/components/data-display";
@@ -28,6 +29,8 @@ interface ProposalQueueItem {
 export default function CommitteeReviewPage() {
   const { profile } = useAuth();
   const { success, error: showError } = useToast();
+  const t = useTranslations("committee");
+  const tCommon = useTranslations("common");
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -114,7 +117,7 @@ export default function CommitteeReviewPage() {
   // Open confirmation dialog for approve/reject
   const openConfirmDialog = (type: "approve" | "reject") => {
     if (usingSampleData || !selectedProposalId) {
-      showError("Demo Mode", "Actions are disabled in demo mode");
+      showError(t("demoMode"), t("actionsDisabledDemo"));
       return;
     }
     setConfirmDialog({ open: true, type });
@@ -132,17 +135,17 @@ export default function CommitteeReviewPage() {
       const result = await proposalApi.vote(selectedProposalId, actionType);
       if (result.success) {
         success(
-          "Vote Recorded",
+          t("voteRecorded"),
           actionType === "approve"
-            ? "Your approval vote has been recorded"
-            : "Your rejection vote has been recorded"
+            ? t("approvalVoteRecorded")
+            : t("rejectionVoteRecorded")
         );
         await fetchProposals();
       } else {
-        showError("Vote Failed", result.error?.message || "Failed to record vote");
+        showError(t("voteFailed"), result.error?.message || t("failedToRecordVote"));
       }
     } catch {
-      showError("Error", "An unexpected error occurred");
+      showError(tCommon("error"), t("unexpectedError"));
     } finally {
       setActionLoading(null);
     }
@@ -155,7 +158,7 @@ export default function CommitteeReviewPage() {
   // Handle request info action
   const handleRequestInfo = async () => {
     if (usingSampleData || !selectedProposalId) {
-      showError("Demo Mode", "Actions are disabled in demo mode");
+      showError(t("demoMode"), t("actionsDisabledDemo"));
       return;
     }
 
@@ -163,13 +166,13 @@ export default function CommitteeReviewPage() {
     try {
       const result = await proposalApi.updateStatus(selectedProposalId, "revision_requested");
       if (result.success) {
-        success("Info Requested", "Additional information has been requested from the submitter");
+        success(t("infoRequested"), t("infoRequestedDesc"));
         await fetchProposals();
       } else {
-        showError("Request Failed", result.error?.message || "Failed to request information");
+        showError(t("requestFailed"), result.error?.message || t("failedToRequestInfo"));
       }
     } catch (err) {
-      showError("Error", "An unexpected error occurred");
+      showError(tCommon("error"), t("unexpectedError"));
     } finally {
       setActionLoading(null);
     }
@@ -179,17 +182,17 @@ export default function CommitteeReviewPage() {
     switch (priority) {
       case "high":
       case "urgent":
-        return <Badge variant="danger" size="sm">High Priority</Badge>;
+        return <Badge variant="danger" size="sm">{t("highPriority")}</Badge>;
       case "medium":
-        return <Badge variant="warning" size="sm">Medium</Badge>;
+        return <Badge variant="warning" size="sm">{t("mediumPriority")}</Badge>;
       case "low":
-        return <Badge variant="default" size="sm">Low</Badge>;
+        return <Badge variant="default" size="sm">{t("lowPriority")}</Badge>;
       default:
         return null;
     }
   };
 
-  const userName = profile ? `${profile.first_name} ${profile.last_name}` : "Committee Member";
+  const userName = profile ? `${profile.first_name} ${profile.last_name}` : t("committeeMember");
 
   // Get queue items (either from real data or mock)
   const queueItems: ProposalQueueItem[] = usingSampleData
@@ -238,11 +241,11 @@ export default function CommitteeReviewPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header title="Investment Committee" userName={userName} />
+        <Header title={t("title")} userName={userName} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading proposals...</p>
+            <p className="text-foreground-secondary">{t("loadingProposals")}</p>
           </div>
         </div>
       </div>
@@ -252,8 +255,8 @@ export default function CommitteeReviewPage() {
   return (
     <div className="min-h-screen">
       <Header
-        title="Investment Committee"
-        subtitle={`${formatDate(new Date().toISOString(), "long")} • ${queueItems.length} Pending Decisions`}
+        title={t("title")}
+        subtitle={`${formatDate(new Date().toISOString(), "long")} • ${queueItems.length} ${t("pendingDecisions")}`}
         userName={userName}
       />
 
@@ -263,7 +266,7 @@ export default function CommitteeReviewPage() {
           <div className="mb-6">
             <DemoBanner variant="banner" />
             <p className="text-sm text-foreground-secondary mt-2">
-              No proposals pending review. Showing sample data for demonstration.
+              {t("noProposalsPending")}
             </p>
           </div>
         )}
@@ -273,10 +276,10 @@ export default function CommitteeReviewPage() {
           <div className="space-y-4">
             <Card padding="sm">
               <CardHeader
-                title="Review Queue"
+                title={t("reviewQueue")}
                 action={
                   <Button variant="ghost" size="sm" icon="sort">
-                    Sort
+                    {tCommon("sort")}
                   </Button>
                 }
               />
@@ -351,14 +354,14 @@ export default function CommitteeReviewPage() {
                     <h2 className="text-xl font-display font-bold text-foreground">
                       {usingSampleData
                         ? mockProposalDetail.investment.name
-                        : selectedProposal?.investment?.name || "Select a proposal"}
+                        : selectedProposal?.investment?.name || t("selectProposal")}
                     </h2>
                     {(usingSampleData ? mockProposalDetail.tokenStandard : selectedProposal?.investment?.token_standard) && (
                       <Badge variant="info">
                         {usingSampleData ? mockProposalDetail.tokenStandard : selectedProposal?.investment?.token_standard}
                       </Badge>
                     )}
-                    <Badge variant="warning" dot>Under Review</Badge>
+                    <Badge variant="warning" dot>{t("underReview")}</Badge>
                   </div>
                   <div className="flex items-center gap-4 text-sm text-foreground-secondary">
                     <span className="flex items-center gap-1">
@@ -372,9 +375,9 @@ export default function CommitteeReviewPage() {
                       <DemoBanner variant="inline" className="ml-1" />
                     </span>
                     <span>•</span>
-                    <span>Immutable Record</span>
+                    <span>{t("immutableRecord")}</span>
                     <span>•</span>
-                    <span>Timestamped {formatDate(
+                    <span>{t("timestamped")} {formatDate(
                       usingSampleData
                         ? mockProposalDetail.submittedAt
                         : selectedProposal?.submitted_at || new Date().toISOString()
@@ -382,7 +385,7 @@ export default function CommitteeReviewPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-foreground-secondary">Requested</p>
+                  <p className="text-sm text-foreground-secondary">{t("requested")}</p>
                   <p className="text-xl font-bold text-foreground">
                     {formatCurrency(
                       usingSampleData
@@ -426,8 +429,8 @@ export default function CommitteeReviewPage() {
             {/* ROI Projection */}
             <Card padding="lg">
               <CardHeader
-                title="Projected Impact (ROI)"
-                description="5-year comparison vs traditional investment"
+                title={t("projectedImpact")}
+                description={t("projectedImpactDesc")}
               />
               <ROIProjectionChart
                 data={displayAnalysis?.roiProjection?.chartData || []}
@@ -437,16 +440,16 @@ export default function CommitteeReviewPage() {
 
             {/* AI Executive Summary */}
             <Card padding="lg">
-              <CardHeader title="AI Executive Summary" />
+              <CardHeader title={t("aiExecutiveSummary")} />
               <p className="text-foreground-secondary leading-relaxed">
-                {displayAnalysis?.summary || "Analysis pending..."}
+                {displayAnalysis?.summary || t("analysisPending")}
               </p>
 
               <div className="grid grid-cols-2 gap-6 mt-6">
                 <div>
                   <h4 className="text-sm font-medium text-success mb-3 flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                    Strengths
+                    {t("strengths")}
                   </h4>
                   <ul className="space-y-2">
                     {(displayAnalysis?.strengths || []).slice(0, 3).map((strength, i) => (
@@ -460,7 +463,7 @@ export default function CommitteeReviewPage() {
                 <div>
                   <h4 className="text-sm font-medium text-warning mb-3 flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px]">warning</span>
-                    Concerns
+                    {t("concerns")}
                   </h4>
                   <ul className="space-y-2">
                     {(displayAnalysis?.concerns || []).slice(0, 3).map((concern, i) => (
@@ -497,8 +500,8 @@ export default function CommitteeReviewPage() {
                         ))}
                       </div>
                       <span className="text-sm text-foreground-secondary">
-                        {selectedProposal.votes.filter(v => v.vote === "approve").length} Approvals, {" "}
-                        {selectedProposal.votes.filter(v => v.vote === "reject").length} Rejections
+                        {selectedProposal.votes.filter(v => v.vote === "approve").length} {t("approvals")}, {" "}
+                        {selectedProposal.votes.filter(v => v.vote === "reject").length} {t("rejections")}
                       </span>
                     </>
                   ) : usingSampleData && mockProposalDetail.reviewers ? (
@@ -517,11 +520,11 @@ export default function CommitteeReviewPage() {
                         ))}
                       </div>
                       <span className="text-sm text-foreground-secondary">
-                        {mockProposalDetail.reviewers.filter(r => r.status === "reviewed").length}/{mockProposalDetail.reviewers.length} Committee Members Reviewed
+                        {mockProposalDetail.reviewers.filter(r => r.status === "reviewed").length}/{mockProposalDetail.reviewers.length} {t("committeeMembersReviewed")}
                       </span>
                     </>
                   ) : (
-                    <span className="text-sm text-foreground-secondary">No votes yet</span>
+                    <span className="text-sm text-foreground-secondary">{t("noVotesYet")}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-3">
@@ -531,7 +534,7 @@ export default function CommitteeReviewPage() {
                     onClick={handleRequestInfo}
                     disabled={actionLoading !== null}
                   >
-                    {actionLoading === "info" ? "Requesting..." : "Request Info"}
+                    {actionLoading === "info" ? t("requesting") : t("requestInfo")}
                   </Button>
                   <Button
                     variant="danger"
@@ -539,7 +542,7 @@ export default function CommitteeReviewPage() {
                     onClick={handleReject}
                     disabled={actionLoading !== null}
                   >
-                    {actionLoading === "reject" ? "Rejecting..." : "Reject"}
+                    {actionLoading === "reject" ? t("rejecting") : t("reject")}
                   </Button>
                   <Button
                     variant="primary"
@@ -547,7 +550,7 @@ export default function CommitteeReviewPage() {
                     onClick={handleApprove}
                     disabled={actionLoading !== null}
                   >
-                    {actionLoading === "approve" ? "Approving..." : "Approve"}
+                    {actionLoading === "approve" ? t("approving") : t("approve")}
                   </Button>
                 </div>
               </div>
@@ -563,16 +566,16 @@ export default function CommitteeReviewPage() {
         onConfirm={handleConfirmedAction}
         title={
           confirmDialog.type === "approve"
-            ? "Approve this proposal?"
-            : "Reject this proposal?"
+            ? t("confirmApproveTitle")
+            : t("confirmRejectTitle")
         }
         description={
           confirmDialog.type === "approve"
-            ? `You are about to vote to approve "${selectedProposal?.investment?.name || "this proposal"}". This action will be recorded on the blockchain and cannot be undone.`
-            : `You are about to vote to reject "${selectedProposal?.investment?.name || "this proposal"}". This action will be recorded on the blockchain and cannot be undone.`
+            ? t("confirmApproveDesc", { name: selectedProposal?.investment?.name || t("thisProposal") })
+            : t("confirmRejectDesc", { name: selectedProposal?.investment?.name || t("thisProposal") })
         }
-        confirmLabel={confirmDialog.type === "approve" ? "Approve" : "Reject"}
-        cancelLabel="Cancel"
+        confirmLabel={confirmDialog.type === "approve" ? t("approve") : t("reject")}
+        cancelLabel={tCommon("cancel")}
         variant={confirmDialog.type === "reject" ? "danger" : "default"}
         loading={actionLoading !== null}
       />

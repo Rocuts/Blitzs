@@ -4,7 +4,8 @@ import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { MetricCard } from "@/components/data-display";
 import { PerformanceChart } from "@/components/charts";
-import { currentUser, mockPortfolio } from "@/data";
+import { useAuth } from "@/components/providers";
+import { mockPortfolio } from "@/data";
 import { formatCurrency } from "@/lib/utils";
 
 const mockManagedFunds = [
@@ -14,14 +15,17 @@ const mockManagedFunds = [
 ];
 
 export default function ManagerDashboard() {
+  const { profile } = useAuth();
   const totalAUM = mockManagedFunds.reduce((sum, fund) => sum + fund.aum, 0);
   const totalInvestors = mockManagedFunds.reduce((sum, fund) => sum + fund.investors, 0);
+
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "User";
 
   return (
     <div className="min-h-screen">
       <Header
         title="Asset Manager Dashboard"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        userName={userName}
         notificationCount={5}
         actions={
           <div className="flex items-center gap-2">

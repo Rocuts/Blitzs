@@ -1,6 +1,33 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+/**
+ * Validates that a redirect URL is safe (relative path only).
+ * Prevents open redirect vulnerabilities.
+ */
+function isValidRedirectUrl(url: string | null): url is string {
+  if (!url) return false;
+
+  // Must start with a single forward slash (relative path)
+  // Must NOT start with // (protocol-relative URL)
+  // Must NOT contain :// (absolute URL with protocol)
+  if (!url.startsWith("/")) return false;
+  if (url.startsWith("//")) return false;
+  if (url.includes("://")) return false;
+
+  // Additional check: URL-decode and re-check for encoded attacks
+  try {
+    const decoded = decodeURIComponent(url);
+    if (decoded.startsWith("//")) return false;
+    if (decoded.includes("://")) return false;
+  } catch {
+    // If decoding fails, reject
+    return false;
+  }
+
+  return true;
+}
+
 // Define which routes each role can access
 const roleRoutePermissions: Record<string, string[]> = {
   investor: ["/investor", "/marketplace", "/opportunities", "/settings", "/support", "/traceability"],
@@ -110,12 +137,12 @@ export async function middleware(request: NextRequest) {
       .eq("id", user.id)
       .single<ProfileRole>();
 
-    // Check for redirect parameter
+    // Check for redirect parameter with security validation
     const redirectTo = request.nextUrl.searchParams.get("redirect");
     const userRole = profile?.role || "investor";
 
-    // If there's a redirect param and user has access to it, redirect there
-    if (redirectTo) {
+    // If there's a valid redirect param and user has access to it, redirect there
+    if (isValidRedirectUrl(redirectTo)) {
       const allowedRoutes = roleRoutePermissions[userRole] || [];
       const canAccessRedirect = allowedRoutes.some((route) => redirectTo.startsWith(route)) ||
         sharedRoutes.some((route) => redirectTo.startsWith(route));

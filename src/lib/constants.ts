@@ -72,36 +72,36 @@ export const USER_ROLES: { value: UserRole; label: string; description: string; 
   },
 ];
 
-// Navigation items by role
-export const NAVIGATION_ITEMS: Record<UserRole, { label: string; href: string; icon: string }[]> = {
+// Navigation items by role - labelKey maps to translations in nav namespace
+export const NAVIGATION_ITEMS: Record<UserRole, { labelKey: string; href: string; icon: string }[]> = {
   investor: [
-    { label: "Dashboard", href: "/investor", icon: "dashboard" },
-    { label: "My Portfolio", href: "/investor/portfolio", icon: "account_balance" },
-    { label: "Marketplace", href: "/marketplace", icon: "storefront" },
-    { label: "Traceability", href: "/traceability", icon: "verified" },
-    { label: "Analytics", href: "/investor/analytics", icon: "analytics" },
+    { labelKey: "dashboard", href: "/investor", icon: "dashboard" },
+    { labelKey: "portfolio", href: "/investor/portfolio", icon: "account_balance" },
+    { labelKey: "marketplace", href: "/marketplace", icon: "storefront" },
+    { labelKey: "traceability", href: "/traceability", icon: "verified" },
+    { labelKey: "analytics", href: "/investor/analytics", icon: "analytics" },
   ],
   asset_manager: [
-    { label: "Dashboard", href: "/manager", icon: "dashboard" },
-    { label: "New Opportunity", href: "/opportunities/new", icon: "add_circle" },
-    { label: "Traceability", href: "/traceability", icon: "verified" },
+    { labelKey: "dashboard", href: "/manager", icon: "dashboard" },
+    { labelKey: "newOpportunity", href: "/opportunities/new", icon: "add_circle" },
+    { labelKey: "traceability", href: "/traceability", icon: "verified" },
   ],
   committee: [
-    { label: "Review Queue", href: "/committee", icon: "pending_actions" },
-    { label: "Approved", href: "/committee/approved", icon: "check_circle" },
-    { label: "Rejected", href: "/committee/rejected", icon: "cancel" },
-    { label: "Analytics", href: "/committee/analytics", icon: "analytics" },
+    { labelKey: "reviewQueue", href: "/committee", icon: "pending_actions" },
+    { labelKey: "approved", href: "/committee/approved", icon: "check_circle" },
+    { labelKey: "rejected", href: "/committee/rejected", icon: "cancel" },
+    { labelKey: "analytics", href: "/committee/analytics", icon: "analytics" },
   ],
   auditor: [
-    { label: "Audit Dashboard", href: "/auditor", icon: "fact_check" },
-    { label: "Reports", href: "/auditor/reports", icon: "summarize" },
+    { labelKey: "auditDashboard", href: "/auditor", icon: "fact_check" },
+    { labelKey: "reports", href: "/auditor/reports", icon: "summarize" },
   ],
 };
 
-// Secondary navigation (settings, support)
+// Secondary navigation - labelKey maps to translations in nav namespace
 export const SECONDARY_NAV = [
-  { label: "Settings", href: "/settings", icon: "settings" },
-  { label: "Support", href: "/support", icon: "help" },
+  { labelKey: "settings", href: "/settings", icon: "settings" },
+  { labelKey: "support", href: "/support", icon: "help" },
 ];
 
 // Asset class options

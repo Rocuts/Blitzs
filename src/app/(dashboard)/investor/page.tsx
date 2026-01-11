@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import {
@@ -97,6 +98,11 @@ const mockDemoAssets: DemoAsset[] = [
 
 export default function InvestorDashboard() {
   const { profile } = useAuth();
+  const t = useTranslations("dashboard");
+  const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
+  const tInvestor = useTranslations("investor");
+  const tTimeRange = useTranslations("timeRange");
   const [timeRange, setTimeRange] = useState("1Y");
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState<PortfolioMetrics | null>(null);
@@ -168,7 +174,7 @@ export default function InvestorDashboard() {
   const assetColumns: Column<PortfolioAssetWithInvestment>[] = [
     {
       key: "investment.name",
-      header: "Asset Name",
+      header: tInvestor("assetName"),
       render: (value, row) => (
         <span className="font-medium text-foreground">
           {row.investment?.name || "-"}
@@ -177,7 +183,7 @@ export default function InvestorDashboard() {
     },
     {
       key: "token_id",
-      header: "Token ID",
+      header: tInvestor("tokenId"),
       render: (value) => (
         <code className="text-xs text-foreground-muted font-mono bg-background-tertiary px-2 py-1 rounded">
           {typeof value === "string" ? value : "N/A"}
@@ -186,12 +192,12 @@ export default function InvestorDashboard() {
     },
     {
       key: "invested_amount",
-      header: "Capital Invested",
+      header: tInvestor("capitalInvested"),
       render: (value) => formatCurrency(typeof value === "number" ? value : 0),
     },
     {
       key: "return_percentage",
-      header: "Current ROI",
+      header: tInvestor("currentRoi"),
       render: (value) => {
         const numValue = typeof value === "number" ? value : 0;
         return (
@@ -203,7 +209,7 @@ export default function InvestorDashboard() {
     },
     {
       key: "impact_metric",
-      header: "Impact Metric",
+      header: tInvestor("impactMetric"),
       render: (value, row) => (
         <div className="flex items-center gap-2">
           <Badge variant="success" size="sm">
@@ -228,11 +234,11 @@ export default function InvestorDashboard() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header title="Dashboard" userName={userName} notificationCount={0} />
+        <Header title={tNav("dashboard")} userName={userName} notificationCount={0} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading portfolio...</p>
+            <p className="text-foreground-secondary">{tCommon("loading")}</p>
           </div>
         </div>
       </div>
@@ -242,15 +248,15 @@ export default function InvestorDashboard() {
   return (
     <div className="min-h-screen">
       <Header
-        title="Dashboard"
+        title={tNav("dashboard")}
         userName={userName}
         notificationCount={3}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" icon="download">
-              Export Report
+              {tCommon("export")}
             </Button>
-            <Button icon="add">New Investment</Button>
+            <Button icon="add">{tCommon("add")}</Button>
           </div>
         }
       />
@@ -260,14 +266,14 @@ export default function InvestorDashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-display font-bold text-foreground">
-              Welcome back, {firstName}
+              {t("welcomeBack")}, {firstName}
             </h1>
             <p className="text-foreground-secondary mt-1">
-              Here&apos;s an overview of your investment portfolio
+              {t("overview")}
             </p>
           </div>
           <Badge variant="info" icon="verified">
-            {profile?.verified ? "Verified Investor" : "Premium Investor"}
+            {profile?.verified ? tInvestor("verifiedInvestor") : tInvestor("premiumInvestor")}
           </Badge>
         </div>
 
@@ -279,14 +285,14 @@ export default function InvestorDashboard() {
                 auto_awesome
               </span>
               <div className="flex-1">
-                <p className="text-sm font-medium text-accent">Demo Mode</p>
+                <p className="text-sm font-medium text-accent">{tInvestor("demoMode")}</p>
                 <p className="text-xs text-foreground-secondary mt-1">
-                  Charts display sample data to demonstrate the platform. Your actual portfolio will appear here once you make your first investment.
+                  {tInvestor("demoModeDesc")}
                 </p>
               </div>
               <Link href="/marketplace">
                 <Button size="sm" variant="secondary">
-                  Browse Opportunities
+                  {tInvestor("browseOpportunities")}
                 </Button>
               </Link>
             </div>
@@ -296,21 +302,21 @@ export default function InvestorDashboard() {
         {/* Metrics Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="Total Capital Invested"
+            title={t("totalCapital")}
             value={formatCurrency(totalInvested)}
             change={{
               value: returnPercentage,
-              label: "vs last month",
+              label: tCommon("vsLastMonth"),
             }}
             trend={totalReturns >= 0 ? "up" : "down"}
             icon="account_balance_wallet"
           />
           <MetricCard
-            title="Net Profitability"
+            title={t("netProfitability")}
             value={`${totalReturns >= 0 ? "+" : ""}${formatCurrency(totalReturns)}`}
             change={{
               value: returnPercentage,
-              label: "ROI",
+              label: t("roi"),
             }}
             trend={totalReturns >= 0 ? "up" : "down"}
             icon="trending_up"
@@ -318,7 +324,7 @@ export default function InvestorDashboard() {
           />
           <ImpactCard
             value={Math.floor(totalInvested / 10000)} // Simulated CO2 offset
-            unit="tons CO₂ offset"
+            unit={tInvestor("tonsCO2Offset")}
             verified={profile?.verified || false}
           />
           <ReputationCard
@@ -333,20 +339,20 @@ export default function InvestorDashboard() {
           {/* Performance Chart */}
           <Card className="lg:col-span-2" padding="lg">
             <CardHeader
-              title="Portfolio Performance"
+              title={t("performance")}
               action={
                 <div className="flex items-center gap-1 bg-background-tertiary rounded-lg p-1">
-                  {["1M", "3M", "6M", "1Y", "ALL"].map((range) => (
+                  {(["1m", "3m", "6m", "1y", "all"] as const).map((range) => (
                     <button
                       key={range}
-                      onClick={() => setTimeRange(range)}
+                      onClick={() => setTimeRange(range.toUpperCase())}
                       className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                        timeRange === range
+                        timeRange === range.toUpperCase()
                           ? "bg-accent text-white"
                           : "text-foreground-secondary hover:text-foreground"
                       }`}
                     >
-                      {range}
+                      {tTimeRange(range)}
                     </button>
                   ))}
                 </div>
@@ -364,7 +370,7 @@ export default function InvestorDashboard() {
 
           {/* Allocation Chart */}
           <Card padding="lg">
-            <CardHeader title="Allocation Breakdown" />
+            <CardHeader title={t("allocation")} />
             <AllocationChart
               data={allocations.map((a) => ({
                 name: a.label,
@@ -381,7 +387,7 @@ export default function InvestorDashboard() {
         {/* Active Assets Table */}
         <Card padding="lg">
           <CardHeader
-            title="Active Assets"
+            title={t("activeAssets")}
             description={
               assets.length > 0
                 ? `${assets.length} investments in your portfolio`
@@ -389,7 +395,7 @@ export default function InvestorDashboard() {
             }
             action={
               <Button variant="ghost" size="sm" icon="filter_list">
-                Filter
+                {tCommon("filter")}
               </Button>
             }
           />

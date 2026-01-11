@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, Input, Select } from "@/components/ui";
 import { AIScoreBadge } from "@/components/ai";
@@ -111,9 +112,11 @@ interface InvestModalProps {
   onClose: () => void;
   onInvest: (amount: number) => Promise<void>;
   isLoading: boolean;
+  t: ReturnType<typeof useTranslations>;
+  tCommon: ReturnType<typeof useTranslations>;
 }
 
-function InvestModal({ opportunity, onClose, onInvest, isLoading }: InvestModalProps) {
+function InvestModal({ opportunity, onClose, onInvest, isLoading, t, tCommon }: InvestModalProps) {
   const [amount, setAmount] = useState(opportunity.min_investment || 10000);
 
   return (
@@ -122,7 +125,7 @@ function InvestModal({ opportunity, onClose, onInvest, isLoading }: InvestModalP
       <div className="relative bg-background-secondary rounded-xl border border-border-light p-6 w-full max-w-md mx-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-display font-semibold text-foreground">
-            Invest in {opportunity.name}
+            {t("investIn")} {opportunity.name}
           </h3>
           <button
             onClick={onClose}
@@ -135,28 +138,28 @@ function InvestModal({ opportunity, onClose, onInvest, isLoading }: InvestModalP
         <div className="space-y-4">
           <div className="p-4 rounded-lg bg-background-tertiary">
             <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-foreground-secondary">Target Raise</span>
+              <span className="text-foreground-secondary">{t("targetRaise")}</span>
               <span className="font-medium text-foreground">
                 {formatCurrency(opportunity.target_amount || 0)}
               </span>
             </div>
             <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-foreground-secondary">Min Investment</span>
+              <span className="text-foreground-secondary">{t("minInvestment")}</span>
               <span className="font-medium text-foreground">
                 {formatCurrency(opportunity.min_investment || 10000)}
               </span>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-foreground-secondary">Expected Return</span>
+              <span className="text-foreground-secondary">{t("expectedReturn")}</span>
               <span className="font-medium text-success">
-                {opportunity.expected_roi}% annually
+                {opportunity.expected_roi}% {t("annually")}
               </span>
             </div>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
-              Investment Amount (USD)
+              {t("investmentAmount")}
             </label>
             <Input
               type="number"
@@ -166,7 +169,7 @@ function InvestModal({ opportunity, onClose, onInvest, isLoading }: InvestModalP
               step={1000}
             />
             <p className="text-xs text-foreground-muted mt-1">
-              Minimum: {formatCurrency(opportunity.min_investment || 10000)}
+              {t("minimum")}: {formatCurrency(opportunity.min_investment || 10000)}
             </p>
           </div>
 
@@ -177,14 +180,14 @@ function InvestModal({ opportunity, onClose, onInvest, isLoading }: InvestModalP
               onClick={onClose}
               disabled={isLoading}
             >
-              Cancel
+              {tCommon("cancel")}
             </Button>
             <Button
               className="flex-1"
               onClick={() => onInvest(amount)}
               disabled={isLoading || amount < (opportunity.min_investment || 10000)}
             >
-              {isLoading ? "Processing..." : "Confirm Investment"}
+              {isLoading ? t("processing") : t("confirmInvestment")}
             </Button>
           </div>
         </div>
@@ -197,9 +200,10 @@ interface DetailModalProps {
   opportunity: MarketplaceOpportunity;
   onClose: () => void;
   onInvest: () => void;
+  t: ReturnType<typeof useTranslations>;
 }
 
-function DetailModal({ opportunity, onClose, onInvest }: DetailModalProps) {
+function DetailModal({ opportunity, onClose, onInvest, t }: DetailModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
@@ -223,37 +227,37 @@ function DetailModal({ opportunity, onClose, onInvest }: DetailModalProps) {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">Target Raise</p>
+            <p className="text-sm text-foreground-secondary">{t("targetRaise")}</p>
             <p className="text-xl font-bold text-foreground mt-1">
               {formatCurrency(opportunity.target_amount || 0)}
             </p>
           </div>
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">Profitability</p>
+            <p className="text-sm text-foreground-secondary">{t("profitability")}</p>
             <p className="text-xl font-bold text-success mt-1">
               {opportunity.expected_roi}%
             </p>
           </div>
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">Impact Score</p>
+            <p className="text-sm text-foreground-secondary">{t("impactScore")}</p>
             <p className="text-xl font-bold text-accent mt-1">
               {opportunity.impact_score || 80}/100
             </p>
           </div>
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">AI Score</p>
+            <p className="text-sm text-foreground-secondary">{t("aiScore")}</p>
             <p className="text-xl font-bold text-foreground mt-1">
               {getAIScore(opportunity)}
             </p>
           </div>
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">Investment Modality</p>
+            <p className="text-sm text-foreground-secondary">{t("investmentModality")}</p>
             <p className="text-xl font-bold text-foreground mt-1 capitalize">
               {opportunity.investment_type?.replace("_", " ") || "Equity"}
             </p>
           </div>
           <div className="p-4 rounded-lg bg-background-tertiary">
-            <p className="text-sm text-foreground-secondary">Min Investment</p>
+            <p className="text-sm text-foreground-secondary">{t("minInvestment")}</p>
             <p className="text-xl font-bold text-foreground mt-1">
               {formatCurrency(opportunity.min_investment || 10000)}
             </p>
@@ -261,7 +265,7 @@ function DetailModal({ opportunity, onClose, onInvest }: DetailModalProps) {
         </div>
 
         <div className="mb-6">
-          <h4 className="font-medium text-foreground mb-2">Description</h4>
+          <h4 className="font-medium text-foreground mb-2">{t("description")}</h4>
           <p className="text-foreground-secondary text-sm">
             {opportunity.description ||
               "This investment opportunity offers exposure to high-quality assets with strong growth potential. The fund is managed by experienced professionals with a proven track record in the sector."}
@@ -278,24 +282,24 @@ function DetailModal({ opportunity, onClose, onInvest }: DetailModalProps) {
                 : "danger"
             }
           >
-            {opportunity.risk_level || "moderate"} risk
+            {opportunity.risk_level || "moderate"} {t("risk")}
           </Badge>
           {opportunity.token_standard && (
             <Badge variant="info">{opportunity.token_standard}</Badge>
           )}
           {opportunity.smart_contract_enabled && (
             <Badge variant="default" icon="verified">
-              Smart Contract Enabled
+              {t("smartContractEnabled")}
             </Badge>
           )}
         </div>
 
         <div className="flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={onClose}>
-            Close
+            {t("close")}
           </Button>
           <Button className="flex-1" onClick={onInvest}>
-            Invest Now
+            {t("investNow")}
           </Button>
         </div>
       </div>
@@ -307,6 +311,8 @@ export default function MarketplacePage() {
   const { profile } = useAuth();
   const router = useRouter();
   const { success, error: showError } = useToast();
+  const t = useTranslations("marketplace");
+  const tCommon = useTranslations("common");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSector, setSelectedSector] = useState("");
@@ -370,7 +376,7 @@ export default function MarketplacePage() {
       // For mock data, simulate the investment
       if (usingSampleData || selectedOpportunity.id.startsWith("mock_")) {
         await new Promise(resolve => setTimeout(resolve, 1500));
-        success("Investment Successful", `You have invested ${formatCurrency(amount)} in ${selectedOpportunity.name}`);
+        success(t("investmentSuccessful"), `${t("investedAmount", { amount: formatCurrency(amount), name: selectedOpportunity.name || "" })}`);
         setShowInvestModal(false);
         setSelectedOpportunity(null);
         router.push("/investor/portfolio");
@@ -381,15 +387,15 @@ export default function MarketplacePage() {
       const result = await portfolioApi.addToPortfolio(selectedOpportunity.id, amount);
 
       if (result.success) {
-        success("Investment Successful", `You have invested ${formatCurrency(amount)} in ${selectedOpportunity.name}`);
+        success(t("investmentSuccessful"), `${t("investedAmount", { amount: formatCurrency(amount), name: selectedOpportunity.name || "" })}`);
         setShowInvestModal(false);
         setSelectedOpportunity(null);
         router.push("/investor/portfolio");
       } else {
-        showError("Investment Failed", result.error?.message || "Failed to process investment");
+        showError(t("investmentFailed"), result.error?.message || t("failedToProcess"));
       }
     } catch (err) {
-      showError("Investment Failed", "An unexpected error occurred");
+      showError(t("investmentFailed"), t("unexpectedError"));
       console.error(err);
     } finally {
       setIsInvesting(false);
@@ -402,15 +408,15 @@ export default function MarketplacePage() {
     return (
       <div className="min-h-screen">
         <Header
-          title="Marketplace"
-          subtitle="Discover vetted investment opportunities"
+          title={t("title")}
+          subtitle={t("subtitle")}
           userName={userName}
           notificationCount={0}
         />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading opportunities...</p>
+            <p className="text-foreground-secondary">{t("loading")}</p>
           </div>
         </div>
       </div>
@@ -420,8 +426,8 @@ export default function MarketplacePage() {
   return (
     <div className="min-h-screen">
       <Header
-        title="Marketplace"
-        subtitle="Discover vetted investment opportunities"
+        title={t("title")}
+        subtitle={t("subtitle")}
         userName={userName}
         notificationCount={3}
       />
@@ -435,9 +441,9 @@ export default function MarketplacePage() {
                 auto_awesome
               </span>
               <div>
-                <p className="text-sm font-medium text-accent">Demo Mode</p>
+                <p className="text-sm font-medium text-accent">{t("demoMode")}</p>
                 <p className="text-xs text-foreground-secondary mt-1">
-                  Showing sample investment opportunities. In production, these will be fetched from approved proposals.
+                  {t("demoModeDesc")}
                 </p>
               </div>
             </div>
@@ -449,7 +455,7 @@ export default function MarketplacePage() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex-1 min-w-[200px]">
               <Input
-                placeholder="Search opportunities..."
+                placeholder={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 icon="search"
@@ -458,17 +464,17 @@ export default function MarketplacePage() {
             <Select
               value={selectedSector}
               onChange={(e) => setSelectedSector(e.target.value)}
-              options={[{ value: "", label: "All Sectors" }, ...SECTORS]}
+              options={[{ value: "", label: t("allSectors") }, ...SECTORS]}
               className="w-[180px]"
             />
             <Select
               value={selectedRisk}
               onChange={(e) => setSelectedRisk(e.target.value)}
-              options={[{ value: "", label: "All Risk Levels" }, ...RISK_LEVELS]}
+              options={[{ value: "", label: t("allRiskLevels") }, ...RISK_LEVELS]}
               className="w-[180px]"
             />
             <Button variant="secondary" icon="tune">
-              More Filters
+              {t("moreFilters")}
             </Button>
           </div>
         </Card>
@@ -491,25 +497,25 @@ export default function MarketplacePage() {
 
               <div className="space-y-3 mb-4">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-secondary">Target Raise</span>
+                  <span className="text-foreground-secondary">{t("targetRaise")}</span>
                   <span className="font-medium text-foreground">
                     {formatCurrency(opportunity.target_amount || 0)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-secondary">Profitability</span>
+                  <span className="text-foreground-secondary">{t("profitability")}</span>
                   <span className="font-medium text-success">
                     {opportunity.expected_roi}%
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-secondary">Impact Score</span>
+                  <span className="text-foreground-secondary">{t("impactScore")}</span>
                   <span className="font-medium text-accent">
                     {opportunity.impact_score || 80}/100
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground-secondary">Modality</span>
+                  <span className="text-foreground-secondary">{t("modality")}</span>
                   <span className="font-medium text-foreground capitalize">
                     {opportunity.investment_type?.replace("_", " ") || "Equity"}
                   </span>
@@ -527,7 +533,7 @@ export default function MarketplacePage() {
                   }
                   size="sm"
                 >
-                  {opportunity.risk_level || "moderate"} risk
+                  {opportunity.risk_level || "moderate"} {t("risk")}
                 </Badge>
                 {opportunity.token_standard && (
                   <Badge variant="info" size="sm">
@@ -543,7 +549,7 @@ export default function MarketplacePage() {
                     size="sm"
                     className="w-full"
                   >
-                    Learn More
+                    {t("learnMore")}
                   </Button>
                 </Link>
                 <Button
@@ -551,7 +557,7 @@ export default function MarketplacePage() {
                   className="flex-1"
                   onClick={() => handleInvestClick(opportunity)}
                 >
-                  Invest Now
+                  {t("investNow")}
                 </Button>
               </div>
             </Card>
@@ -563,7 +569,7 @@ export default function MarketplacePage() {
             <span className="material-symbols-outlined text-4xl text-foreground-muted mb-2">
               search_off
             </span>
-            <p className="text-foreground-secondary">No opportunities match your filters</p>
+            <p className="text-foreground-secondary">{t("noResults")}</p>
             <Button
               variant="secondary"
               className="mt-4"
@@ -573,7 +579,7 @@ export default function MarketplacePage() {
                 setSelectedRisk("");
               }}
             >
-              Clear Filters
+              {t("clearFilters")}
             </Button>
           </Card>
         )}
@@ -591,6 +597,7 @@ export default function MarketplacePage() {
             setShowDetailModal(false);
             setShowInvestModal(true);
           }}
+          t={t}
         />
       )}
 
@@ -604,6 +611,8 @@ export default function MarketplacePage() {
           }}
           onInvest={handleInvest}
           isLoading={isInvesting}
+          t={t}
+          tCommon={tCommon}
         />
       )}
     </div>

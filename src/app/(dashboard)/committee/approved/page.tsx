@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, Button, Badge } from "@/components/ui";
-import { currentUser } from "@/data";
+import { useAuth } from "@/components/providers";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
 
@@ -51,22 +52,26 @@ const approvedInvestments: ApprovedInvestment[] = [
 ];
 
 export default function CommitteeApprovedPage() {
+  const { profile } = useAuth();
+  const t = useTranslations("committee");
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : t("committeeMember");
+
   return (
     <div className="min-h-screen">
       <Header
-        title="Approved Proposals"
-        subtitle={`${approvedInvestments.length} proposals approved`}
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        title={t("approvedTitle")}
+        subtitle={`${approvedInvestments.length} ${t("proposalsApproved")}`}
+        userName={userName}
       />
 
       <div className="p-6 space-y-6">
         {/* Section Header */}
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-display font-bold text-foreground">
-            Portafolio Actual
+            {t("currentPortfolio")}
           </h2>
           <Button variant="primary" size="sm" icon="link">
-            Ver Tokenización
+            {t("viewTokenization")}
           </Button>
         </div>
 
@@ -98,7 +103,7 @@ export default function CommitteeApprovedPage() {
 
                     {/* Capital */}
                     <p className="text-sm text-foreground-secondary">
-                      Capital: {formatCurrency(investment.capital)}
+                      {t("capital")}: {formatCurrency(investment.capital)}
                     </p>
                   </div>
 
@@ -107,7 +112,7 @@ export default function CommitteeApprovedPage() {
                     {/* Score */}
                     <div className="text-center">
                       <p className="text-xs text-foreground-muted uppercase tracking-wider">
-                        Score
+                        {t("score")}
                       </p>
                       <p className="text-xl font-bold text-accent">
                         {investment.score}
@@ -117,7 +122,7 @@ export default function CommitteeApprovedPage() {
                     {/* Return */}
                     <div className="text-center">
                       <p className="text-xs text-foreground-muted uppercase tracking-wider">
-                        Retorno
+                        {t("return")}
                       </p>
                       <p className="text-xl font-bold text-success">
                         +{investment.returnPercentage}%
@@ -138,13 +143,13 @@ export default function CommitteeApprovedPage() {
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Approved</p>
+            <p className="text-sm text-foreground-secondary">{t("totalApproved")}</p>
             <p className="text-2xl font-bold text-success mt-1">
               {approvedInvestments.length}
             </p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Capital</p>
+            <p className="text-sm text-foreground-secondary">{t("totalCapital")}</p>
             <p className="text-2xl font-bold text-foreground mt-1">
               {formatCurrency(
                 approvedInvestments.reduce((sum, inv) => sum + inv.capital, 0)
@@ -152,7 +157,7 @@ export default function CommitteeApprovedPage() {
             </p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Avg Score</p>
+            <p className="text-sm text-foreground-secondary">{t("avgScore")}</p>
             <p className="text-2xl font-bold text-accent mt-1">
               {Math.round(
                 approvedInvestments.reduce((sum, inv) => sum + inv.score, 0) /

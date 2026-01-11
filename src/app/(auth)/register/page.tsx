@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button, Input, Card, Checkbox, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { USER_ROLES, REGISTRATION_STEPS } from "@/lib/constants";
@@ -31,6 +32,10 @@ export default function RegisterPage() {
   const searchParams = useSearchParams();
   const { signUp } = useAuth();
   const { success, error: showError, info } = useToast();
+  const t = useTranslations("register");
+  const tAuth = useTranslations("auth");
+  const tRoles = useTranslations("roles");
+  const tCommon = useTranslations("common");
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -130,7 +135,7 @@ export default function RegisterPage() {
     const result = registrationStep1Schema.safeParse({ role: formData.role });
     if (!result.success) {
       setErrors(formatZodErrors(result.error));
-      showError("Please select a role", "Choose how you'll use the platform");
+      showError(t("pleaseSelectRole"), t("chooseHowToUse"));
       return false;
     }
     setErrors({});
@@ -153,7 +158,7 @@ export default function RegisterPage() {
       setErrors(formattedErrors);
       const firstError = Object.values(formattedErrors)[0]?.[0];
       if (firstError) {
-        showError("Validation Error", firstError);
+        showError(tAuth("validationError"), firstError);
       }
       // Focus the first field with an error
       setTimeout(() => focusFirstError(formattedErrors), 100);
@@ -185,7 +190,7 @@ export default function RegisterPage() {
     if (!validateStep2()) return;
 
     setIsSubmitting(true);
-    info("Creating your account...");
+    info(t("creatingAccount"));
 
     try {
       // Use the AuthProvider's signUp method
@@ -198,30 +203,30 @@ export default function RegisterPage() {
 
       if (error) {
         if (error.message.includes("already registered")) {
-          setErrors({ email: ["This email is already registered"] });
+          setErrors({ email: [t("emailAlreadyRegistered")] });
         }
         showError(
-          error.message || "Registration failed",
-          "Please check your information and try again"
+          error.message || t("registrationFailed"),
+          t("checkInfoTryAgain")
         );
       } else {
-        success("Account created!", "Please check your email to verify your account");
+        success(t("accountCreated"), t("checkEmailVerify"));
         setCurrentStep(3);
       }
     } catch {
-      showError("Registration failed", "An unexpected error occurred");
+      showError(t("registrationFailed"), tAuth("unexpectedError"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleResendVerification = async () => {
-    info("Sending verification email...");
+    info(t("sendingVerificationEmail"));
     try {
       await authApi.sendVerificationEmail(formData.email);
-      success("Email sent!", "Please check your inbox");
+      success(t("emailSent"), t("checkYourInbox"));
     } catch {
-      showError("Failed to send email", "Please try again");
+      showError(t("failedToSendEmail"), tCommon("retry"));
     }
   };
 
@@ -257,68 +262,71 @@ export default function RegisterPage() {
           <div className="space-y-6 animate-slide-up">
             <div>
               <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-                Choose Your Role
+                {t("chooseRole")}
               </h2>
               <p className="text-foreground-secondary">
-                Select how you&apos;ll use the BLITZS platform
+                {t("selectPlatformUse")}
               </p>
             </div>
 
             <div className="space-y-3">
-              {USER_ROLES.map((role) => (
-                <Card
-                  key={role.value}
-                  hover
-                  padding="md"
-                  className={cn(
-                    "cursor-pointer transition-all",
-                    formData.role === role.value &&
-                      "ring-2 ring-accent bg-accent/5",
-                    errors.role && "ring-1 ring-danger"
-                  )}
-                  onClick={() => updateField("role", role.value as UserRole)}
-                >
-                  <div className="flex items-start gap-4">
-                    <div
-                      className={cn(
-                        "w-10 h-10 rounded-lg flex items-center justify-center",
-                        formData.role === role.value
-                          ? "bg-accent text-white"
-                          : "bg-background-tertiary text-foreground-muted"
-                      )}
-                    >
-                      <span className="material-symbols-outlined text-[20px]">
-                        {role.icon}
-                      </span>
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-medium text-foreground">
-                        {role.label}
-                      </h3>
-                      <p className="text-sm text-foreground-secondary mt-0.5">
-                        {role.description}
-                      </p>
-                    </div>
-                    <div
-                      className={cn(
-                        "w-5 h-5 rounded-full border-2 flex items-center justify-center",
-                        formData.role === role.value
-                          ? "border-accent bg-accent"
-                          : "border-border"
-                      )}
-                      role="radio"
-                      aria-checked={formData.role === role.value}
-                      aria-label={role.label}
-                    >
-                      {formData.role === role.value && (
-                        <span className="material-symbols-outlined text-white text-[14px]">
-                          check
+              {USER_ROLES.map((role) => {
+                const roleKey = role.value === "asset_manager" ? "assetManager" : role.value;
+                return (
+                  <Card
+                    key={role.value}
+                    hover
+                    padding="md"
+                    className={cn(
+                      "cursor-pointer transition-all",
+                      formData.role === role.value &&
+                        "ring-2 ring-accent bg-accent/5",
+                      errors.role && "ring-1 ring-danger"
+                    )}
+                    onClick={() => updateField("role", role.value as UserRole)}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div
+                        className={cn(
+                          "w-10 h-10 rounded-lg flex items-center justify-center",
+                          formData.role === role.value
+                            ? "bg-accent text-white"
+                            : "bg-background-tertiary text-foreground-muted"
+                        )}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">
+                          {role.icon}
                         </span>
-                      )}
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-medium text-foreground">
+                          {tRoles(roleKey)}
+                        </h3>
+                        <p className="text-sm text-foreground-secondary mt-0.5">
+                          {tRoles(`${roleKey}Desc`)}
+                        </p>
+                      </div>
+                      <div
+                        className={cn(
+                          "w-5 h-5 rounded-full border-2 flex items-center justify-center",
+                          formData.role === role.value
+                            ? "border-accent bg-accent"
+                            : "border-border"
+                        )}
+                        role="radio"
+                        aria-checked={formData.role === role.value}
+                        aria-label={tRoles(roleKey)}
+                      >
+                        {formData.role === role.value && (
+                          <span className="material-symbols-outlined text-white text-[14px]">
+                            check
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
 
             {errors.role && (
@@ -336,7 +344,7 @@ export default function RegisterPage() {
               disabled={!formData.role}
               onClick={nextStep}
             >
-              Continue
+              {t("continueBtn")}
             </Button>
           </div>
         )}
@@ -346,16 +354,16 @@ export default function RegisterPage() {
           <div className="space-y-6 animate-slide-up">
             <div>
               <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-                Create Your Account
+                {t("createYourAccount")}
               </h2>
               <p className="text-foreground-secondary">
-                Enter your details to get started
+                {t("enterDetails")}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="First Name"
+                label={tAuth("firstName")}
                 placeholder="John"
                 value={formData.firstName}
                 onChange={(e) => updateField("firstName", e.target.value)}
@@ -366,7 +374,7 @@ export default function RegisterPage() {
                 }
               />
               <Input
-                label="Last Name"
+                label={tAuth("lastName")}
                 placeholder="Doe"
                 value={formData.lastName}
                 onChange={(e) => updateField("lastName", e.target.value)}
@@ -376,7 +384,7 @@ export default function RegisterPage() {
             </div>
 
             <Input
-              label="Work Email"
+              label={t("workEmail")}
               type="email"
               placeholder="john@company.com"
               icon="mail"
@@ -388,22 +396,22 @@ export default function RegisterPage() {
             />
 
             <Input
-              label="Password"
+              label={tAuth("password")}
               type="password"
-              placeholder="Create a strong password"
+              placeholder={t("createStrongPassword")}
               icon="lock"
               value={formData.password}
               onChange={(e) => updateField("password", e.target.value)}
               error={getFieldError("password")}
-              helperText="Min 8 characters with uppercase, lowercase, and number"
+              helperText={t("passwordHelperText")}
               required
               autoComplete="new-password"
             />
 
             <Input
-              label="Confirm Password"
+              label={tAuth("confirmPassword")}
               type="password"
-              placeholder="Confirm your password"
+              placeholder={tAuth("confirmPassword")}
               icon="lock"
               value={formData.confirmPassword}
               onChange={(e) => updateField("confirmPassword", e.target.value)}
@@ -419,13 +427,13 @@ export default function RegisterPage() {
               error={getFieldError("agreedToTerms")}
               label={
                 <>
-                  I agree to the{" "}
+                  {t("agreeToTerms")}{" "}
                   <a href="/terms" className="text-accent hover:underline">
-                    Terms of Service
+                    {tAuth("termsOfService")}
                   </a>{" "}
-                  and{" "}
+                  {tCommon("and")}{" "}
                   <a href="/privacy" className="text-accent hover:underline">
-                    Privacy Policy
+                    {tAuth("privacyPolicy")}
                   </a>
                 </>
               }
@@ -445,7 +453,7 @@ export default function RegisterPage() {
 
             <div className="flex gap-3">
               <Button type="button" variant="secondary" onClick={prevStep}>
-                Back
+                {tCommon("back")}
               </Button>
               <Button
                 type="submit"
@@ -453,7 +461,7 @@ export default function RegisterPage() {
                 loading={isSubmitting}
                 disabled={isSubmitting}
               >
-                Continue to Verification
+                {t("continueToVerification")}
               </Button>
             </div>
 
@@ -464,7 +472,7 @@ export default function RegisterPage() {
               </div>
               <div className="relative flex justify-center">
                 <span className="bg-background px-4 text-sm text-foreground-muted">
-                  Or continue with
+                  {tAuth("orContinueWith")}
                 </span>
               </div>
             </div>
@@ -474,7 +482,7 @@ export default function RegisterPage() {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => info("OAuth coming soon", "Google sign-in will be available soon")}
+                onClick={() => info(tAuth("oauthComingSoon"), tAuth("googleSignIn"))}
               >
                 <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                   <path
@@ -499,7 +507,7 @@ export default function RegisterPage() {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => info("OAuth coming soon", "LinkedIn sign-in will be available soon")}
+                onClick={() => info(tAuth("oauthComingSoon"), tAuth("linkedinSignIn"))}
               >
                 <svg
                   className="w-5 h-5 mr-2"
@@ -525,38 +533,38 @@ export default function RegisterPage() {
 
             <div>
               <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-                Almost There!
+                {t("almostThere")}
               </h2>
               <p className="text-foreground-secondary">
-                We&apos;ve sent a verification email to{" "}
+                {t("verificationEmailSent")}{" "}
                 <span className="font-medium text-foreground">
-                  {formData.email || "your email"}
+                  {formData.email || tAuth("email")}
                 </span>
               </p>
             </div>
 
             <Card className="text-left">
               <h3 className="font-medium text-foreground mb-2">
-                What&apos;s Next?
+                {t("whatsNext")}
               </h3>
               <ul className="space-y-2 text-sm text-foreground-secondary">
                 <li className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-accent text-[18px]">
                     mail
                   </span>
-                  Check your inbox for the verification link
+                  {t("checkInbox")}
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-accent text-[18px]">
                     verified_user
                   </span>
-                  Complete identity verification (KYC)
+                  {t("completeKyc")}
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-accent text-[18px]">
                     rocket_launch
                   </span>
-                  Start exploring investment opportunities
+                  {t("startExploring")}
                 </li>
               </ul>
             </Card>
@@ -566,21 +574,21 @@ export default function RegisterPage() {
                 type="button"
                 onClick={() => router.push("/verify")}
               >
-                Continue to KYC Verification
+                {t("continueToKyc")}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 onClick={handleResendVerification}
               >
-                Resend Verification Email
+                {t("resendEmail")}
               </Button>
             </div>
 
             <p className="text-sm text-foreground-muted">
-              Need help?{" "}
+              {t("needHelp")}{" "}
               <a href="/support" className="text-accent hover:underline">
-                Contact Support
+                {t("contactSupport")}
               </a>
             </p>
           </div>
@@ -591,18 +599,18 @@ export default function RegisterPage() {
       {currentStep < 3 && (
         <div className="mt-6 space-y-3">
           <p className="text-center text-sm text-foreground-secondary">
-            Already have an account?{" "}
+            {t("alreadyHaveAccount")}{" "}
             <Link
               href={formData.role ? `/login?role=${formData.role}` : "/login"}
               className="text-accent hover:underline font-medium"
             >
-              Sign in
+              {tAuth("signIn")}
             </Link>
           </p>
           <p className="text-center">
             <Link href="/" className="text-sm text-foreground-muted hover:text-foreground flex items-center justify-center gap-1">
               <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-              Back to role selection
+              {tAuth("backToRoles")}
             </Link>
           </p>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import {
   Card,
@@ -12,7 +13,8 @@ import {
   Badge,
   useToast,
 } from "@/components/ui";
-import { currentUser } from "@/data";
+import { useAuth, useLanguage, type Locale } from "@/components/providers";
+import { createClient } from "@/lib/supabase/client";
 import {
   profileUpdateSchema,
   passwordChangeSchema,
@@ -20,17 +22,37 @@ import {
 } from "@/lib/validations";
 
 export default function SettingsPage() {
+  const { profile, refreshProfile } = useAuth();
+  const { locale, setLocale } = useLanguage();
   const { success, error: showError, info } = useToast();
+  const supabase = createClient();
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
+  const tAuth = useTranslations("auth");
 
-  // Profile state
+  // Profile state - initialized from auth profile
   const [profileData, setProfileData] = useState({
-    firstName: currentUser.firstName,
-    lastName: currentUser.lastName,
-    email: currentUser.email,
-    organization: currentUser.organization || "",
+    firstName: "",
+    lastName: "",
+    email: "",
+    organization: "",
     phone: "",
     bio: "",
   });
+
+  // Sync profile data when auth profile loads
+  useEffect(() => {
+    if (profile) {
+      setProfileData({
+        firstName: profile.first_name || "",
+        lastName: profile.last_name || "",
+        email: profile.email || "",
+        organization: profile.organization || "",
+        phone: "",
+        bio: "",
+      });
+    }
+  }, [profile]);
   const [profileErrors, setProfileErrors] = useState<Record<string, string[]>>({});
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
@@ -63,7 +85,12 @@ export default function SettingsPage() {
     if (!result.success) {
       setProfileErrors(formatZodErrors(result.error));
       const firstError = Object.values(formatZodErrors(result.error))[0]?.[0];
-      if (firstError) showError("Validation Error", firstError);
+      if (firstError) showError(t("validationError"), firstError);
+      return;
+    }
+
+    if (!profile?.id) {
+      showError(tCommon("error"), t("userNotFound"));
       return;
     }
 
@@ -71,11 +98,21 @@ export default function SettingsPage() {
     setIsSavingProfile(true);
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      success("Profile updated", "Your changes have been saved");
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          first_name: profileData.firstName,
+          last_name: profileData.lastName,
+          organization: profileData.organization,
+        } as never)
+        .eq("id", profile.id);
+
+      if (error) throw error;
+
+      await refreshProfile();
+      success(t("profileUpdated"), t("profileUpdatedDesc"));
     } catch {
-      showError("Update failed", "Please try again");
+      showError(t("updateFailed"), t("tryAgain"));
     } finally {
       setIsSavingProfile(false);
     }
@@ -87,7 +124,7 @@ export default function SettingsPage() {
     if (!result.success) {
       setPasswordErrors(formatZodErrors(result.error));
       const firstError = Object.values(formatZodErrors(result.error))[0]?.[0];
-      if (firstError) showError("Validation Error", firstError);
+      if (firstError) showError(t("validationError"), firstError);
       return;
     }
 
@@ -96,14 +133,14 @@ export default function SettingsPage() {
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      success("Password changed", "Your password has been updated");
+      success(t("passwordChanged"), t("passwordChangedDesc"));
       setPasswordData({
         currentPassword: "",
         newPassword: "",
         confirmNewPassword: "",
       });
     } catch {
-      showError("Password change failed", "Please try again");
+      showError(t("passwordChangeFailed"), t("tryAgain"));
     } finally {
       setIsChangingPassword(false);
     }
@@ -112,13 +149,15 @@ export default function SettingsPage() {
   const getProfileError = (field: string) => profileErrors[field]?.[0];
   const getPasswordError = (field: string) => passwordErrors[field]?.[0];
 
+  const userName = profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() : "User";
+
   return (
     <div className="min-h-screen">
       <Header
-        title="Settings"
-        subtitle="Manage your account and preferences"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
-        breadcrumbs={[{ label: "Settings" }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        userName={userName}
+        breadcrumbs={[{ label: t("title") }]}
       />
 
       <div className="p-6 max-w-4xl">
@@ -126,13 +165,13 @@ export default function SettingsPage() {
           {/* Profile Section */}
           <Card padding="lg">
             <CardHeader
-              title="Profile Information"
-              description="Update your personal details"
+              title={t("profile")}
+              description={t("profileDesc")}
             />
             <CardContent className="space-y-6 mt-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Input
-                  label="First Name"
+                  label={tAuth("firstName")}
                   value={profileData.firstName}
                   onChange={(e) =>
                     setProfileData((prev) => ({
@@ -143,7 +182,7 @@ export default function SettingsPage() {
                   error={getProfileError("firstName")}
                 />
                 <Input
-                  label="Last Name"
+                  label={tAuth("lastName")}
                   value={profileData.lastName}
                   onChange={(e) =>
                     setProfileData((prev) => ({
@@ -156,7 +195,7 @@ export default function SettingsPage() {
               </div>
 
               <Input
-                label="Email Address"
+                label={tAuth("email")}
                 type="email"
                 value={profileData.email}
                 onChange={(e) =>
@@ -167,7 +206,7 @@ export default function SettingsPage() {
               />
 
               <Input
-                label="Organization"
+                label={tAuth("organization")}
                 value={profileData.organization}
                 onChange={(e) =>
                   setProfileData((prev) => ({
@@ -180,7 +219,7 @@ export default function SettingsPage() {
               />
 
               <Input
-                label="Phone Number"
+                label={tAuth("phone")}
                 type="tel"
                 value={profileData.phone}
                 onChange={(e) =>
@@ -197,7 +236,7 @@ export default function SettingsPage() {
                   loading={isSavingProfile}
                   icon="save"
                 >
-                  Save Changes
+                  {t("saveChanges")}
                 </Button>
               </div>
             </CardContent>
@@ -206,12 +245,12 @@ export default function SettingsPage() {
           {/* Password Section */}
           <Card padding="lg">
             <CardHeader
-              title="Change Password"
-              description="Update your password regularly for security"
+              title={t("password")}
+              description={t("passwordDesc")}
             />
             <CardContent className="space-y-6 mt-4">
               <Input
-                label="Current Password"
+                label={tAuth("currentPassword")}
                 type="password"
                 value={passwordData.currentPassword}
                 onChange={(e) =>
@@ -226,7 +265,7 @@ export default function SettingsPage() {
               />
 
               <Input
-                label="New Password"
+                label={tAuth("newPassword")}
                 type="password"
                 value={passwordData.newPassword}
                 onChange={(e) =>
@@ -236,13 +275,13 @@ export default function SettingsPage() {
                   }))
                 }
                 error={getPasswordError("newPassword")}
-                helperText="Min 8 characters with uppercase, lowercase, and number"
+                helperText={t("passwordHelper")}
                 icon="lock"
                 autoComplete="new-password"
               />
 
               <Input
-                label="Confirm New Password"
+                label={tAuth("confirmPassword")}
                 type="password"
                 value={passwordData.confirmNewPassword}
                 onChange={(e) =>
@@ -263,7 +302,7 @@ export default function SettingsPage() {
                   variant="secondary"
                   icon="key"
                 >
-                  Change Password
+                  {t("changePassword")}
                 </Button>
               </div>
             </CardContent>
@@ -272,13 +311,13 @@ export default function SettingsPage() {
           {/* Notification Preferences */}
           <Card padding="lg">
             <CardHeader
-              title="Notification Preferences"
-              description="Choose what notifications you receive"
+              title={t("notifications")}
+              description={t("notificationsDesc")}
             />
             <CardContent className="space-y-4 mt-4">
               <Toggle
-                label="Email Alerts"
-                description="Receive important account alerts via email"
+                label={t("emailAlerts")}
+                description={t("emailAlertsDesc")}
                 checked={notifications.emailAlerts}
                 onChange={(e) =>
                   setNotifications((prev) => ({
@@ -289,8 +328,8 @@ export default function SettingsPage() {
               />
 
               <Toggle
-                label="Investment Updates"
-                description="Get notified about your portfolio performance"
+                label={t("investmentUpdates")}
+                description={t("investmentUpdatesDesc")}
                 checked={notifications.investmentUpdates}
                 onChange={(e) =>
                   setNotifications((prev) => ({
@@ -301,8 +340,8 @@ export default function SettingsPage() {
               />
 
               <Toggle
-                label="Proposal Notifications"
-                description="Receive updates on proposal reviews and approvals"
+                label={t("proposalNotifications")}
+                description={t("proposalNotificationsDesc")}
                 checked={notifications.proposalNotifications}
                 onChange={(e) =>
                   setNotifications((prev) => ({
@@ -313,8 +352,8 @@ export default function SettingsPage() {
               />
 
               <Toggle
-                label="Marketing Emails"
-                description="Receive news and promotional content"
+                label={t("marketingEmails")}
+                description={t("marketingEmailsDesc")}
                 checked={notifications.marketingEmails}
                 onChange={(e) =>
                   setNotifications((prev) => ({
@@ -326,11 +365,49 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+          {/* Language & Region */}
+          <Card padding="lg">
+            <CardHeader
+              title={t("language")}
+              description={t("languageDesc")}
+            />
+            <CardContent className="mt-4">
+              <div className="flex items-center justify-between p-4 rounded-lg bg-background-tertiary">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-accent">
+                      translate
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {t("displayLanguage")}
+                    </p>
+                    <p className="text-sm text-foreground-secondary">
+                      {t("displayLanguageDesc")}
+                    </p>
+                  </div>
+                </div>
+                <select
+                  value={locale}
+                  onChange={(e) => {
+                    setLocale(e.target.value as Locale);
+                    success(t("languageChanged"), t("interfaceUpdated"));
+                  }}
+                  className="px-4 py-2 rounded-lg bg-background-secondary border border-border-light text-foreground text-sm min-w-[160px]"
+                >
+                  <option value="en">{t("english")}</option>
+                  <option value="es">{t("spanish")}</option>
+                </select>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Security Settings */}
           <Card padding="lg">
             <CardHeader
-              title="Security"
-              description="Manage your account security settings"
+              title={t("security")}
+              description={t("securityDesc")}
             />
             <CardContent className="space-y-6 mt-4">
               <div className="flex items-center justify-between p-4 rounded-lg bg-background-tertiary">
@@ -342,21 +419,21 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <p className="font-medium text-foreground">
-                      Two-Factor Authentication
+                      {t("twoFactor")}
                     </p>
                     <p className="text-sm text-foreground-secondary">
-                      Add an extra layer of security to your account
+                      {t("twoFactorDesc")}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   {security.twoFactorEnabled ? (
                     <Badge variant="success" icon="check_circle">
-                      Enabled
+                      {t("enabled")}
                     </Badge>
                   ) : (
                     <Badge variant="warning" icon="warning">
-                      Disabled
+                      {t("disabled")}
                     </Badge>
                   )}
                   <Button
@@ -369,13 +446,13 @@ export default function SettingsPage() {
                       }));
                       if (!security.twoFactorEnabled) {
                         info(
-                          "2FA Setup",
-                          "In production, this would open a setup flow"
+                          t("twoFactor"),
+                          t("twoFactorSetup")
                         );
                       }
                     }}
                   >
-                    {security.twoFactorEnabled ? "Disable" : "Enable"}
+                    {security.twoFactorEnabled ? t("disable") : t("enable")}
                   </Button>
                 </div>
               </div>
@@ -388,9 +465,9 @@ export default function SettingsPage() {
                     </span>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Session Timeout</p>
+                    <p className="font-medium text-foreground">{t("sessionTimeout")}</p>
                     <p className="text-sm text-foreground-secondary">
-                      Automatically log out after inactivity
+                      {t("sessionTimeoutDesc")}
                     </p>
                   </div>
                 </div>
@@ -404,16 +481,16 @@ export default function SettingsPage() {
                   }
                   className="px-3 py-2 rounded-lg bg-background-secondary border border-border-light text-foreground text-sm"
                 >
-                  <option value="15">15 minutes</option>
-                  <option value="30">30 minutes</option>
-                  <option value="60">1 hour</option>
-                  <option value="240">4 hours</option>
+                  <option value="15">15 {t("minutes")}</option>
+                  <option value="30">30 {t("minutes")}</option>
+                  <option value="60">1 {t("hour")}</option>
+                  <option value="240">4 {t("hours")}</option>
                 </select>
               </div>
 
               <div className="pt-4 border-t border-border-light">
                 <h4 className="font-medium text-foreground mb-4">
-                  Active Sessions
+                  {t("activeSessions")}
                 </h4>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background-tertiary">
@@ -426,12 +503,12 @@ export default function SettingsPage() {
                           Chrome on MacOS
                         </p>
                         <p className="text-xs text-foreground-muted">
-                          Current session • San Francisco, CA
+                          {t("currentSession")} • San Francisco, CA
                         </p>
                       </div>
                     </div>
                     <Badge variant="success" size="sm">
-                      Active
+                      {tCommon("success")}
                     </Badge>
                   </div>
                 </div>
@@ -442,27 +519,27 @@ export default function SettingsPage() {
           {/* Danger Zone */}
           <Card padding="lg" className="border-danger/20">
             <CardHeader
-              title="Danger Zone"
-              description="Irreversible account actions"
+              title={t("dangerZone")}
+              description={t("dangerZoneDesc")}
             />
             <CardContent className="mt-4">
               <div className="flex items-center justify-between p-4 rounded-lg bg-danger/5 border border-danger/20">
                 <div>
-                  <p className="font-medium text-foreground">Delete Account</p>
+                  <p className="font-medium text-foreground">{t("deleteAccount")}</p>
                   <p className="text-sm text-foreground-secondary">
-                    Permanently delete your account and all associated data
+                    {t("deleteAccountDesc")}
                   </p>
                 </div>
                 <Button
                   variant="danger"
                   onClick={() =>
                     showError(
-                      "Account deletion",
-                      "Please contact support to delete your account"
+                      t("deleteAccount"),
+                      t("deleteAccountMessage")
                     )
                   }
                 >
-                  Delete Account
+                  {t("deleteAccount")}
                 </Button>
               </div>
             </CardContent>

@@ -9,7 +9,7 @@ interface AuthHeroProps {
 
 export function AuthHero({
   title = "Redefine Your Capital Investment Journey",
-  subtitle = "AI-powered blockchain investment platform for institutional investors",
+  subtitle = "AI-powered blockchain investment platform for investors",
 }: AuthHeroProps) {
   return (
     <div className="relative hidden lg:flex lg:w-1/2 xl:w-[55%] flex-col justify-between p-12 bg-gradient-to-br from-background via-background-secondary to-background overflow-hidden">

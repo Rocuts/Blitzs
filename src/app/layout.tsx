@@ -17,7 +17,7 @@ const notoSans = Noto_Sans({
 
 export const metadata: Metadata = {
   title: "BLITZS - Blockchain Investment Platform",
-  description: "AI-powered blockchain-based capital investment management platform for institutional investors, asset managers, and investment committees.",
+  description: "AI-powered blockchain-based capital investment management platform for investors, asset managers, and investment committees.",
 };
 
 export default function RootLayout({

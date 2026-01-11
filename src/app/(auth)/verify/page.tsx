@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button, Card, Badge, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { cn } from "@/lib/utils";
@@ -18,16 +19,19 @@ interface VerificationStatus {
   amlPassed: boolean;
 }
 
-const VERIFICATION_STEPS = [
-  { id: 1, title: "Identity Upload", description: "Government ID" },
-  { id: 2, title: "AML Screening", description: "Background check" },
-  { id: 3, title: "Role Assignment", description: "Access level" },
-  { id: 4, title: "Access Granted", description: "Complete" },
-];
-
 export default function VerifyPage() {
   const router = useRouter();
+  const t = useTranslations("verify");
+  const tRoles = useTranslations("roles");
+  const tCommon = useTranslations("common");
   const { success, error: showError, info } = useToast();
+
+  const VERIFICATION_STEPS = [
+    { id: 1, title: t("identityUpload"), description: t("governmentId") },
+    { id: 2, title: t("amlScreening"), description: t("backgroundCheck") },
+    { id: 3, title: t("roleAssignment"), description: t("accessLevel") },
+    { id: 4, title: t("accessGranted"), description: t("complete") },
+  ];
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [currentStep, setCurrentStep] = useState<VerificationStep>("document");
   const [isUploading, setIsUploading] = useState(false);
@@ -50,17 +54,41 @@ export default function VerifyPage() {
     size: string;
   } | null>(null);
   const [videoReady, setVideoReady] = useState(false);
+  const [userRole, setUserRole] = useState<string>("investor");
 
-  // Check authentication on mount
+  // Helper function to get dashboard path based on role
+  const getDashboardPath = (role: string): string => {
+    const paths: Record<string, string> = {
+      investor: "/investor",
+      asset_manager: "/manager",
+      committee: "/committee",
+      auditor: "/auditor",
+    };
+    return paths[role] || "/investor";
+  };
+
+  // Check authentication on mount and fetch user role
   useEffect(() => {
     const checkAuth = async () => {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
-        showError("Authentication required", "Please register or log in first");
+        showError(t("authRequired"), t("pleaseRegisterFirst"));
         router.push("/register");
         return;
+      }
+
+      // Fetch user role from profile
+      type ProfileRole = { role: string };
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single<ProfileRole>();
+
+      if (profile?.role) {
+        setUserRole(profile.role);
       }
 
       setIsCheckingAuth(false);
@@ -76,18 +104,18 @@ export default function VerifyPage() {
 
     // Validate file
     if (file.size > 5 * 1024 * 1024) {
-      showError("File too large", "Please upload a file smaller than 5MB");
+      showError(t("fileTooLarge"), t("uploadSmallerFile"));
       return;
     }
 
     const allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
     if (!allowedTypes.includes(file.type)) {
-      showError("Invalid file type", "Please upload a JPG, PNG, or PDF file");
+      showError(t("invalidFileType"), t("uploadJpgPngPdf"));
       return;
     }
 
     setIsUploading(true);
-    info("Uploading document...", "Please wait while we process your file");
+    info(t("uploadingDocument"), t("pleaseWaitProcessing"));
 
     try {
       const response = await kycApi.uploadDocument(file, "national_id");
@@ -98,12 +126,12 @@ export default function VerifyPage() {
           size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
         });
         setStatus((prev) => ({ ...prev, documentUploaded: true }));
-        success("Document uploaded", "Your ID has been uploaded successfully");
+        success(t("documentUploaded"), t("idUploadedSuccessfully"));
       } else {
-        showError("Upload failed", response.error?.message || "Please try again");
+        showError(t("uploadFailed"), response.error?.message || tCommon("retry"));
       }
     } catch {
-      showError("Upload failed", "An unexpected error occurred");
+      showError(t("uploadFailed"), t("unexpectedCameraError"));
     } finally {
       setIsUploading(false);
     }
@@ -127,33 +155,18 @@ export default function VerifyPage() {
       const err = error as Error;
       // Provide specific error messages based on error type
       if (err.name === "NotAllowedError") {
-        showError(
-          "Camera access denied",
-          "Please allow camera access in your browser settings and try again"
-        );
+        showError(t("cameraAccessDenied"), t("allowCameraAccess"));
       } else if (err.name === "NotFoundError") {
-        showError(
-          "No camera found",
-          "Please connect a camera device and try again"
-        );
+        showError(t("noCameraFound"), t("connectCameraDevice"));
       } else if (err.name === "OverconstrainedError") {
-        showError(
-          "Camera not compatible",
-          "Your camera doesn't support the required settings. Please try a different device"
-        );
+        showError(t("cameraNotCompatible"), t("tryCameraSettings"));
       } else if (err.name === "NotSupportedError") {
-        showError(
-          "Browser not supported",
-          "Your browser doesn't support camera access. Please use Chrome, Firefox, or Safari"
-        );
+        showError(t("browserNotSupported"), t("useSupportedBrowser"));
       } else {
-        showError(
-          "Camera error",
-          "An unexpected error occurred while accessing the camera"
-        );
+        showError(t("cameraError"), t("unexpectedCameraError"));
       }
     }
-  }, [showError]);
+  }, [showError, t]);
 
   // Attach stream to video element after it renders
   useEffect(() => {
@@ -178,10 +191,7 @@ export default function VerifyPage() {
       // Attempt to play
       video.play().catch((playError) => {
         if (playError.name === "NotAllowedError") {
-          showError(
-            "Autoplay blocked",
-            "Please click the video to start the camera feed"
-          );
+          showError(t("autoplayBlocked"), t("clickVideoToStart"));
         }
       });
 
@@ -222,12 +232,12 @@ export default function VerifyPage() {
     const videoHeight = videoRef.current.videoHeight;
 
     if (!videoWidth || !videoHeight) {
-      showError("Camera not ready", "Please wait a moment and try again");
+      showError(t("cameraNotReady"), t("waitAndTryAgain"));
       return;
     }
 
     setIsCapturing(true);
-    info("Processing biometric data...", "This may take a few seconds");
+    info(t("processingBiometric"), t("mayTakeFewSeconds"));
 
     // Create a canvas to capture the frame
     const canvas = document.createElement("canvas");
@@ -239,7 +249,7 @@ export default function VerifyPage() {
     // Convert to blob
     canvas.toBlob(async (blob) => {
       if (!blob) {
-        showError("Capture failed", "Please try again");
+        showError(t("captureFailed"), tCommon("retry"));
         setIsCapturing(false);
         return;
       }
@@ -257,18 +267,15 @@ export default function VerifyPage() {
           }));
           stopCamera();
           success(
-            "Biometric verified",
-            `Confidence: ${((response.data.confidence || 0) * 100).toFixed(0)}%`
+            t("biometricVerified"),
+            `${t("confidence")}: ${((response.data.confidence || 0) * 100).toFixed(0)}%`
           );
           setCurrentStep("review");
         } else {
-          showError(
-            "Verification failed",
-            "Please ensure good lighting and try again"
-          );
+          showError(t("verificationFailed"), t("ensureGoodLighting"));
         }
       } catch {
-        showError("Verification failed", "An unexpected error occurred");
+        showError(t("verificationFailed"), t("unexpectedCameraError"));
       } finally {
         setIsCapturing(false);
       }
@@ -278,18 +285,18 @@ export default function VerifyPage() {
   // Submit for final review
   const handleSubmitForReview = async () => {
     try {
-      info("Submitting for review...");
+      info(t("submittingForReview"));
       const response = await kycApi.submitForReview();
 
       if (response.success) {
         setStatus((prev) => ({ ...prev, amlPassed: true }));
         setCurrentStep("complete");
-        success("Verification complete", "Your account has been verified!");
+        success(t("verificationComplete"), t("identityVerified"));
       } else {
-        showError("Submission failed", "Please try again");
+        showError(t("submissionFailed"), tCommon("retry"));
       }
     } catch {
-      showError("Submission failed", "An unexpected error occurred");
+      showError(t("submissionFailed"), t("unexpectedCameraError"));
     }
   };
 
@@ -315,7 +322,7 @@ export default function VerifyPage() {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-foreground-secondary">Verifying session...</p>
+          <p className="text-foreground-secondary">{t("verifyingSession")}</p>
         </div>
       </div>
     );
@@ -342,17 +349,17 @@ export default function VerifyPage() {
             <span className="material-symbols-outlined text-[16px]">
               lock_person
             </span>
-            Secure Protocol
+            {t("secureProtocol")}
           </div>
           <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">
-            Identity Verification
+            {t("identityVerification")}
           </h1>
           <p className="text-foreground-secondary text-sm mt-1">
-            Complete KYC requirements for immutable role assignment
+            {t("completeKycRequirements")}
           </p>
         </div>
         <Badge variant="info" icon="encrypted" className="self-start sm:self-auto">
-          End-to-end Encrypted
+          {t("endToEndEncrypted")}
         </Badge>
       </div>
 
@@ -382,11 +389,11 @@ export default function VerifyPage() {
                   )}
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Government ID Upload
+                  {t("governmentIdUpload")}
                 </h3>
               </div>
               <span className="text-xs text-foreground-muted ml-11 sm:ml-0">
-                Supported: JPG, PNG, PDF
+                {t("supportedFormats")}
               </span>
             </div>
 
@@ -422,15 +429,15 @@ export default function VerifyPage() {
                 </div>
                 <p className="text-foreground font-medium mb-1">
                   {isUploading
-                    ? "Uploading..."
-                    : "Drag & drop passport or ID"}
+                    ? t("uploading")
+                    : t("dragDropPassport")}
                 </p>
                 <p className="text-sm text-foreground-secondary">
-                  or click to browse files
+                  {t("clickToBrowse")}
                 </p>
                 {!isUploading && (
                   <Button className="mt-4" variant="primary" size="sm">
-                    Select File
+                    {t("selectFile")}
                   </Button>
                 )}
               </div>
@@ -450,7 +457,7 @@ export default function VerifyPage() {
                   </div>
                 </div>
                 <Badge variant="success" icon="check_circle">
-                  Uploaded
+                  {t("uploaded")}
                 </Badge>
               </div>
             )}
@@ -479,14 +486,14 @@ export default function VerifyPage() {
                   )}
                 </div>
                 <h3 className="text-base sm:text-lg font-bold text-foreground">
-                  Biometric Verification
+                  {t("biometricVerification")}
                 </h3>
               </div>
               {cameraActive && (
                 <div className="flex items-center gap-2 ml-11 sm:ml-0">
                   <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
                   <span className="text-xs font-medium text-foreground">
-                    Camera Active
+                    {t("cameraActive")}
                   </span>
                 </div>
               )}
@@ -524,10 +531,10 @@ export default function VerifyPage() {
                     </span>
                   </div>
                   <p className="text-foreground font-medium">
-                    Biometric Verified
+                    {t("biometricVerified")}
                   </p>
                   <p className="text-sm text-foreground-secondary mt-1">
-                    Liveness check passed
+                    {t("livenessCheckPassed")}
                   </p>
                 </div>
               ) : (
@@ -536,7 +543,7 @@ export default function VerifyPage() {
                     face
                   </span>
                   <p className="text-foreground-secondary text-center text-sm sm:text-base mb-3 sm:mb-4">
-                    Position your face within the circle for liveness detection
+                    {t("positionFace")}
                   </p>
                   <Button
                     onClick={() => {
@@ -546,7 +553,7 @@ export default function VerifyPage() {
                     disabled={!status.documentUploaded}
                     icon="videocam"
                   >
-                    Start Camera
+                    {t("startCamera")}
                   </Button>
                 </div>
               )}
@@ -560,7 +567,7 @@ export default function VerifyPage() {
                     size="sm"
                     className="sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    Cancel
+                    {tCommon("cancel")}
                   </Button>
                   <Button
                     onClick={handleCaptureBiometric}
@@ -570,7 +577,7 @@ export default function VerifyPage() {
                     size="sm"
                     className="sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    {videoReady ? "Capture" : "Loading..."}
+                    {videoReady ? t("capture") : t("loadingCamera")}
                   </Button>
                 </div>
               )}
@@ -589,16 +596,15 @@ export default function VerifyPage() {
                   </div>
                   <div className="flex-1">
                     <h4 className="font-bold text-foreground">
-                      Ready for Final Review
+                      {t("readyForReview")}
                     </h4>
                     <p className="text-sm text-foreground-secondary">
-                      Your documents and biometrics have been verified. Submit to
-                      complete KYC.
+                      {t("docsAndBiometricsVerified")}
                     </p>
                   </div>
                 </div>
                 <Button onClick={handleSubmitForReview} icon="send" className="w-full sm:w-auto">
-                  Submit for Review
+                  {t("submitForReview")}
                 </Button>
               </div>
             </Card>
@@ -613,17 +619,16 @@ export default function VerifyPage() {
                   </span>
                 </div>
                 <h3 className="text-xl font-bold text-foreground mb-2">
-                  Verification Complete
+                  {t("verificationComplete")}
                 </h3>
                 <p className="text-foreground-secondary mb-6">
-                  Your identity has been verified. You can now access the
-                  platform.
+                  {t("identityVerified")}
                 </p>
                 <Button
-                  onClick={() => (window.location.href = "/investor")}
+                  onClick={() => router.push(getDashboardPath(userRole))}
                   icon="arrow_forward"
                 >
-                  Continue to Dashboard
+                  {t("continueToDashboard")}
                 </Button>
               </div>
             </Card>
@@ -635,7 +640,7 @@ export default function VerifyPage() {
           {/* Verification Ledger */}
           <Card padding="md" className="lg:p-8">
             <h4 className="font-bold text-foreground mb-4 pb-3 border-b border-border-light">
-              Verification Ledger
+              {t("verificationLedger")}
             </h4>
             <StepProgress
               currentStep={getStepNumber()}
@@ -650,7 +655,7 @@ export default function VerifyPage() {
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-accent/10 blur-[50px] rounded-full" />
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm font-medium text-foreground-muted uppercase tracking-wider">
-                Projected Role
+                {t("projectedRole")}
               </span>
               <span className="material-symbols-outlined text-foreground-muted">
                 {currentStep === "complete" ? "lock_open" : "lock"}
@@ -659,12 +664,12 @@ export default function VerifyPage() {
 
             {currentStep === "complete" ? (
               <div>
-                <h3 className="text-2xl font-bold text-foreground">Investor</h3>
+                <h3 className="text-2xl font-bold text-foreground">{tRoles("investor")}</h3>
                 <p className="text-sm text-foreground-secondary mt-1">
-                  Full platform access granted
+                  {t("fullPlatformAccess")}
                 </p>
                 <div className="mt-4 pt-4 border-t border-border-light flex items-center justify-between text-sm">
-                  <span className="text-foreground-muted">Access Level</span>
+                  <span className="text-foreground-muted">{t("accessLevel")}</span>
                   <Badge variant="success">Level 3</Badge>
                 </div>
               </div>
@@ -679,12 +684,12 @@ export default function VerifyPage() {
                     <span className="material-symbols-outlined text-[14px]">
                       hourglass_empty
                     </span>
-                    Awaiting Verification
+                    {t("awaitingVerification")}
                   </div>
                 </div>
                 <div className="mt-4 pt-4 border-t border-border-light flex items-center justify-between text-sm text-foreground-muted">
-                  <span>Access Level</span>
-                  <span className="font-mono">TBD</span>
+                  <span>{t("accessLevel")}</span>
+                  <span className="font-mono">{t("tbd")}</span>
                 </div>
               </>
             )}
@@ -697,8 +702,7 @@ export default function VerifyPage() {
                 info
               </span>
               <p className="text-sm text-foreground-secondary">
-                This process typically takes less than 2 minutes. Your assigned
-                role will determine your capital allocation limits.
+                {t("helpInfoText")}
               </p>
             </div>
           </Card>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge, DemoBanner } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-display";
@@ -27,6 +28,8 @@ const mockRejectedProposals: RejectedProposal[] = [
 
 export default function CommitteeRejectedPage() {
   const { profile } = useAuth();
+  const t = useTranslations("committee");
+  const tCommon = useTranslations("common");
   const [loading, setLoading] = useState(true);
   const [rejectedProposals, setRejectedProposals] = useState<RejectedProposal[]>([]);
   const [usingSampleData, setUsingSampleData] = useState(false);
@@ -74,48 +77,48 @@ export default function CommitteeRejectedPage() {
     fetchRejectedProposals();
   }, []);
 
-  const columns: Column<RejectedProposal>[] = [
+  const columns: Column<RejectedProposal>[] = useMemo(() => [
     {
       key: "name",
-      header: "Proposal Name",
+      header: t("proposalName"),
       render: (value) => (
         <span className="font-medium text-foreground">{String(value)}</span>
       ),
     },
     {
       key: "sector",
-      header: "Sector",
+      header: t("sector"),
       render: (value) => (
         <Badge variant="default" size="sm">{String(value)}</Badge>
       ),
     },
     {
       key: "amount",
-      header: "Amount",
+      header: t("amount"),
       render: (value) => formatCurrency(Number(value)),
     },
     {
       key: "rejectedDate",
-      header: "Rejected Date",
+      header: t("rejectedDate"),
       render: (value) => formatDate(String(value)),
     },
     {
       key: "reason",
-      header: "Reason",
+      header: t("reason"),
       render: (value) => (
         <span className="text-danger">{String(value)}</span>
       ),
     },
     {
       key: "aiScore",
-      header: "AI Score",
+      header: t("aiScore"),
       render: (value) => (
         <span className="font-bold text-danger">{Number(value)}</span>
       ),
     },
-  ];
+  ], [t]);
 
-  const userName = profile ? `${profile.first_name} ${profile.last_name}` : "Committee Member";
+  const userName = profile ? `${profile.first_name} ${profile.last_name}` : t("committeeMember");
 
   // Calculate totals
   const totalRejected = rejectedProposals.length;
@@ -127,11 +130,11 @@ export default function CommitteeRejectedPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header title="Rejected Proposals" userName={userName} />
+        <Header title={t("rejectedTitle")} userName={userName} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading rejected proposals...</p>
+            <p className="text-foreground-secondary">{t("loadingRejected")}</p>
           </div>
         </div>
       </div>
@@ -141,8 +144,8 @@ export default function CommitteeRejectedPage() {
   return (
     <div className="min-h-screen">
       <Header
-        title="Rejected Proposals"
-        subtitle={`${totalRejected} proposals rejected`}
+        title={t("rejectedTitle")}
+        subtitle={`${totalRejected} ${t("proposalsRejected")}`}
         userName={userName}
       />
 
@@ -152,7 +155,7 @@ export default function CommitteeRejectedPage() {
           <div className="mb-2">
             <DemoBanner variant="banner" />
             <p className="text-sm text-foreground-secondary mt-2">
-              No rejected proposals found. Showing sample data for demonstration.
+              {t("noRejectedFound")}
             </p>
           </div>
         )}
@@ -160,17 +163,17 @@ export default function CommitteeRejectedPage() {
         {/* Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Rejected</p>
+            <p className="text-sm text-foreground-secondary">{t("totalRejected")}</p>
             <p className="text-2xl font-bold text-danger mt-1">{totalRejected}</p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Total Value Declined</p>
+            <p className="text-sm text-foreground-secondary">{t("totalValueDeclined")}</p>
             <p className="text-2xl font-bold text-foreground mt-1">
               {formatCurrency(totalValue)}
             </p>
           </Card>
           <Card padding="md">
-            <p className="text-sm text-foreground-secondary">Avg AI Score</p>
+            <p className="text-sm text-foreground-secondary">{t("avgAiScore")}</p>
             <p className="text-2xl font-bold text-danger mt-1">
               {avgScore || "N/A"}
             </p>
@@ -180,10 +183,10 @@ export default function CommitteeRejectedPage() {
         {/* Table */}
         <Card padding="lg">
           <CardHeader
-            title="Rejected Proposals"
+            title={t("rejectedTitle")}
             action={
               <Button variant="ghost" size="sm" icon="download">
-                Export
+                {tCommon("export")}
               </Button>
             }
           />
@@ -192,7 +195,7 @@ export default function CommitteeRejectedPage() {
               columns={columns}
               data={rejectedProposals}
               getRowKey={(row) => row.id}
-              ariaLabel="Rejected proposals table"
+              ariaLabel={t("rejectedProposalsTable")}
             />
           ) : (
             <div className="py-12 text-center">
@@ -200,7 +203,7 @@ export default function CommitteeRejectedPage() {
                 check_circle
               </span>
               <p className="text-foreground-secondary">
-                No proposals have been rejected yet.
+                {t("noRejected")}
               </p>
             </div>
           )}
