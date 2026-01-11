@@ -14,18 +14,25 @@ import type { UserRole } from "@/types/database";
 
 /**
  * Get the site URL for auth redirects.
- * Uses NEXT_PUBLIC_SITE_URL env var in production, falls back to window.location.origin for dev.
+ * Priority: NEXT_PUBLIC_SITE_URL > Vercel auto-detected URL > window.location.origin > localhost
  */
 const getSiteUrl = (): string => {
-  // Prefer environment variable (set in production deployment)
+  // 1. Explicit site URL takes highest priority (manual override)
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     return process.env.NEXT_PUBLIC_SITE_URL;
   }
-  // Fallback to window.location.origin for local development
+
+  // 2. Vercel deployment URL (automatically set by Vercel on every deployment)
+  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
+    return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
+  }
+
+  // 3. Fallback to window.location.origin for client-side
   if (typeof window !== "undefined") {
     return window.location.origin;
   }
-  // Server-side fallback
+
+  // 4. Server-side fallback for local development
   return "http://localhost:3000";
 };
 
