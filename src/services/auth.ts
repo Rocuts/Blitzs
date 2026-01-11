@@ -12,6 +12,23 @@ import type {
 import type { User } from "@/types/user";
 import type { UserRole } from "@/types/database";
 
+/**
+ * Get the site URL for auth redirects.
+ * Uses NEXT_PUBLIC_SITE_URL env var in production, falls back to window.location.origin for dev.
+ */
+const getSiteUrl = (): string => {
+  // Prefer environment variable (set in production deployment)
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL;
+  }
+  // Fallback to window.location.origin for local development
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  // Server-side fallback
+  return "http://localhost:3000";
+};
+
 export const authService = {
   async register(
     data: RegistrationFormData
@@ -28,7 +45,7 @@ export const authService = {
           role: data.role,
           organization: data.organization,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
       },
     });
 
@@ -250,7 +267,7 @@ export const authService = {
     const supabase = createClient();
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
+      redirectTo: `${getSiteUrl()}/auth/reset-password`,
     });
 
     if (error) {
