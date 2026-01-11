@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   BarChart,
   Bar,
@@ -8,7 +9,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
 } from "recharts";
 import { cn } from "@/lib/utils";
 
@@ -21,14 +21,34 @@ interface ROIDataPoint {
 interface ROIProjectionChartProps {
   data: ROIDataPoint[];
   height?: number;
+  mobileHeight?: number;
   className?: string;
+}
+
+// Hook to get responsive height based on screen size
+function useResponsiveHeight(desktopHeight: number, mobileHeight: number): number {
+  const [height, setHeight] = useState(desktopHeight);
+
+  useEffect(() => {
+    const updateHeight = () => {
+      setHeight(window.innerWidth < 768 ? mobileHeight : desktopHeight);
+    };
+
+    updateHeight();
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
+  }, [desktopHeight, mobileHeight]);
+
+  return height;
 }
 
 export function ROIProjectionChart({
   data,
   height = 250,
+  mobileHeight = 180,
   className,
 }: ROIProjectionChartProps) {
+  const responsiveHeight = useResponsiveHeight(height, mobileHeight);
   const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; color: string }>; label?: string }) => {
     if (active && payload && payload.length) {
       return (
@@ -66,8 +86,8 @@ export function ROIProjectionChart({
   );
 
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
+    <div className={cn("w-full", className)} role="img" aria-label="ROI projection comparison chart">
+      <ResponsiveContainer width="100%" height={responsiveHeight}>
         <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
           <XAxis

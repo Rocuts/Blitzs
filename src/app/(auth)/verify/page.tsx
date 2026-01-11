@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { Button, Card, CardContent, Badge, useToast } from "@/components/ui";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Button, Card, Badge, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { cn } from "@/lib/utils";
 import { kycApi } from "@/services";
+import { createClient } from "@/lib/supabase/client";
 
 type VerificationStep = "document" | "biometric" | "review" | "complete";
 
@@ -24,7 +26,9 @@ const VERIFICATION_STEPS = [
 ];
 
 export default function VerifyPage() {
+  const router = useRouter();
   const { success, error: showError, info } = useToast();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [currentStep, setCurrentStep] = useState<VerificationStep>("document");
   const [isUploading, setIsUploading] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -45,6 +49,25 @@ export default function VerifyPage() {
     name: string;
     size: string;
   } | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+
+  // Check authentication on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        showError("Authentication required", "Please register or log in first");
+        router.push("/register");
+        return;
+      }
+
+      setIsCheckingAuth(false);
+    };
+
+    checkAuth();
+  }, [router, showError]);
 
   // Handle file upload
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,7 +90,7 @@ export default function VerifyPage() {
     info("Uploading document...", "Please wait while we process your file");
 
     try {
-      const response = await kycApi.uploadDocument(file, "government_id");
+      const response = await kycApi.uploadDocument(file, "national_id");
 
       if (response.success) {
         setUploadedFile({
@@ -89,21 +112,86 @@ export default function VerifyPage() {
   // Start camera for biometric capture
   const startCamera = useCallback(async () => {
     try {
+      // Use ideal constraints instead of exact to support more devices
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: 640, height: 480 },
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        },
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
+      // First activate camera to render the video element
       setCameraActive(true);
-    } catch {
-      showError(
-        "Camera access denied",
-        "Please allow camera access to continue with biometric verification"
-      );
+    } catch (error) {
+      const err = error as Error;
+      // Provide specific error messages based on error type
+      if (err.name === "NotAllowedError") {
+        showError(
+          "Camera access denied",
+          "Please allow camera access in your browser settings and try again"
+        );
+      } else if (err.name === "NotFoundError") {
+        showError(
+          "No camera found",
+          "Please connect a camera device and try again"
+        );
+      } else if (err.name === "OverconstrainedError") {
+        showError(
+          "Camera not compatible",
+          "Your camera doesn't support the required settings. Please try a different device"
+        );
+      } else if (err.name === "NotSupportedError") {
+        showError(
+          "Browser not supported",
+          "Your browser doesn't support camera access. Please use Chrome, Firefox, or Safari"
+        );
+      } else {
+        showError(
+          "Camera error",
+          "An unexpected error occurred while accessing the camera"
+        );
+      }
     }
   }, [showError]);
+
+  // Attach stream to video element after it renders
+  useEffect(() => {
+    if (cameraActive && streamRef.current && videoRef.current) {
+      const video = videoRef.current;
+      const stream = streamRef.current;
+
+      // Set up event listeners for video ready state
+      const handleVideoReady = () => {
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
+          setVideoReady(true);
+        }
+      };
+
+      video.addEventListener("loadeddata", handleVideoReady);
+      video.addEventListener("canplay", handleVideoReady);
+      video.addEventListener("playing", handleVideoReady);
+
+      // Assign stream to video element
+      video.srcObject = stream;
+
+      // Attempt to play
+      video.play().catch((playError) => {
+        if (playError.name === "NotAllowedError") {
+          showError(
+            "Autoplay blocked",
+            "Please click the video to start the camera feed"
+          );
+        }
+      });
+
+      return () => {
+        video.removeEventListener("loadeddata", handleVideoReady);
+        video.removeEventListener("canplay", handleVideoReady);
+        video.removeEventListener("playing", handleVideoReady);
+      };
+    }
+  }, [cameraActive, showError]);
 
   // Stop camera
   const stopCamera = useCallback(() => {
@@ -112,21 +200,41 @@ export default function VerifyPage() {
       streamRef.current = null;
     }
     setCameraActive(false);
+    setVideoReady(false);
+  }, []);
+
+  // Cleanup camera on component unmount
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
   }, []);
 
   // Capture biometric
   const handleCaptureBiometric = async () => {
     if (!videoRef.current) return;
 
+    // Ensure video is ready
+    const videoWidth = videoRef.current.videoWidth;
+    const videoHeight = videoRef.current.videoHeight;
+
+    if (!videoWidth || !videoHeight) {
+      showError("Camera not ready", "Please wait a moment and try again");
+      return;
+    }
+
     setIsCapturing(true);
     info("Processing biometric data...", "This may take a few seconds");
 
     // Create a canvas to capture the frame
     const canvas = document.createElement("canvas");
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
+    canvas.width = videoWidth;
+    canvas.height = videoHeight;
     const ctx = canvas.getContext("2d");
-    ctx?.drawImage(videoRef.current, 0, 0);
+    ctx?.drawImage(videoRef.current, 0, 0, videoWidth, videoHeight);
 
     // Convert to blob
     canvas.toBlob(async (blob) => {
@@ -201,6 +309,18 @@ export default function VerifyPage() {
     }
   };
 
+  // Show loading state while checking authentication
+  if (isCheckingAuth) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-foreground-secondary">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="animate-fade-in">
       {/* Mobile Logo */}
@@ -211,12 +331,12 @@ export default function VerifyPage() {
           </span>
         </div>
         <span className="font-display font-bold text-xl text-foreground">
-          CapitalInvest
+          BLITZS
         </span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 text-accent text-sm font-bold uppercase tracking-wider mb-2">
             <span className="material-symbols-outlined text-[16px]">
@@ -224,14 +344,14 @@ export default function VerifyPage() {
             </span>
             Secure Protocol
           </div>
-          <h1 className="text-2xl font-display font-bold text-foreground">
+          <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">
             Identity Verification
           </h1>
           <p className="text-foreground-secondary text-sm mt-1">
             Complete KYC requirements for immutable role assignment
           </p>
         </div>
-        <Badge variant="info" icon="encrypted">
+        <Badge variant="info" icon="encrypted" className="self-start sm:self-auto">
           End-to-end Encrypted
         </Badge>
       </div>
@@ -241,11 +361,11 @@ export default function VerifyPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Step 1: Document Upload */}
           <Card padding="lg">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <div className="flex items-center gap-3">
                 <div
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
+                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0",
                     status.documentUploaded
                       ? "bg-success text-white"
                       : currentStep === "document"
@@ -261,11 +381,11 @@ export default function VerifyPage() {
                     "1"
                   )}
                 </div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 className="text-base sm:text-lg font-bold text-foreground">
                   Government ID Upload
                 </h3>
               </div>
-              <span className="text-xs text-foreground-muted">
+              <span className="text-xs text-foreground-muted ml-11 sm:ml-0">
                 Supported: JPG, PNG, PDF
               </span>
             </div>
@@ -274,7 +394,7 @@ export default function VerifyPage() {
               <div
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  "border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all",
+                  "border-2 border-dashed rounded-xl p-6 sm:p-8 lg:p-12 text-center cursor-pointer transition-all",
                   "hover:border-accent/50 hover:bg-accent/5",
                   isUploading
                     ? "border-accent bg-accent/5"
@@ -288,10 +408,10 @@ export default function VerifyPage() {
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                <div className="w-16 h-16 rounded-full bg-background-tertiary flex items-center justify-center mx-auto mb-4">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-background-tertiary flex items-center justify-center mx-auto mb-4">
                   <span
                     className={cn(
-                      "material-symbols-outlined text-[32px]",
+                      "material-symbols-outlined text-[24px] sm:text-[32px]",
                       isUploading
                         ? "text-accent animate-pulse"
                         : "text-foreground-muted"
@@ -338,11 +458,11 @@ export default function VerifyPage() {
 
           {/* Step 2: Biometric Verification */}
           <Card padding="lg">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <div className="flex items-center gap-3">
                 <div
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
+                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0",
                     status.biometricVerified
                       ? "bg-success text-white"
                       : currentStep === "biometric"
@@ -358,12 +478,12 @@ export default function VerifyPage() {
                     "2"
                   )}
                 </div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 className="text-base sm:text-lg font-bold text-foreground">
                   Biometric Verification
                 </h3>
               </div>
               {cameraActive && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 ml-11 sm:ml-0">
                   <span className="w-2 h-2 rounded-full bg-danger animate-pulse" />
                   <span className="text-xs font-medium text-foreground">
                     Camera Active
@@ -411,11 +531,11 @@ export default function VerifyPage() {
                   </p>
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center h-full p-8">
-                  <span className="material-symbols-outlined text-[64px] text-foreground-muted/30 mb-4">
+                <div className="flex flex-col items-center justify-center h-full p-4 sm:p-8">
+                  <span className="material-symbols-outlined text-[48px] sm:text-[64px] text-foreground-muted/30 mb-3 sm:mb-4">
                     face
                   </span>
-                  <p className="text-foreground-secondary text-center mb-4">
+                  <p className="text-foreground-secondary text-center text-sm sm:text-base mb-3 sm:mb-4">
                     Position your face within the circle for liveness detection
                   </p>
                   <Button
@@ -432,20 +552,25 @@ export default function VerifyPage() {
               )}
 
               {cameraActive && (
-                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
+                <div className="absolute bottom-2 sm:bottom-4 left-2 right-2 sm:left-0 sm:right-0 flex justify-center gap-2 sm:gap-3 flex-wrap">
                   <Button
                     variant="secondary"
                     onClick={stopCamera}
                     icon="videocam_off"
+                    size="sm"
+                    className="sm:h-10 sm:px-4 sm:text-sm"
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={handleCaptureBiometric}
                     loading={isCapturing}
+                    disabled={!videoReady}
                     icon="camera"
+                    size="sm"
+                    className="sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    Capture Face Data
+                    {videoReady ? "Capture" : "Loading..."}
                   </Button>
                 </div>
               )}
@@ -455,22 +580,24 @@ export default function VerifyPage() {
           {/* Actions */}
           {currentStep === "review" && (
             <Card padding="lg" className="bg-accent/5 border-accent/20">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-accent text-[24px]">
-                    verified_user
-                  </span>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-accent text-[24px]">
+                      verified_user
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-foreground">
+                      Ready for Final Review
+                    </h4>
+                    <p className="text-sm text-foreground-secondary">
+                      Your documents and biometrics have been verified. Submit to
+                      complete KYC.
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-foreground">
-                    Ready for Final Review
-                  </h4>
-                  <p className="text-sm text-foreground-secondary">
-                    Your documents and biometrics have been verified. Submit to
-                    complete KYC.
-                  </p>
-                </div>
-                <Button onClick={handleSubmitForReview} icon="send">
+                <Button onClick={handleSubmitForReview} icon="send" className="w-full sm:w-auto">
                   Submit for Review
                 </Button>
               </div>
@@ -504,9 +631,9 @@ export default function VerifyPage() {
         </div>
 
         {/* Right Column: Status & Info */}
-        <div className="space-y-6">
+        <div className="space-y-4 lg:space-y-6">
           {/* Verification Ledger */}
-          <Card padding="lg">
+          <Card padding="md" className="lg:p-8">
             <h4 className="font-bold text-foreground mb-4 pb-3 border-b border-border-light">
               Verification Ledger
             </h4>
@@ -519,7 +646,7 @@ export default function VerifyPage() {
           </Card>
 
           {/* Projected Role Card */}
-          <Card padding="lg" className="relative overflow-hidden">
+          <Card padding="md" className="lg:p-8 relative overflow-hidden">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-accent/10 blur-[50px] rounded-full" />
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm font-medium text-foreground-muted uppercase tracking-wider">

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button, Input, Card, useToast } from "@/components/ui";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { Button, Input, Card, Checkbox, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { USER_ROLES, REGISTRATION_STEPS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -15,17 +16,28 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { authApi } from "@/services";
 import type { UserRole } from "@/types";
 
+// Form field order for focus management
+const FORM_FIELDS = ["firstName", "lastName", "email", "password", "confirmPassword", "agreedToTerms"] as const;
+
+// LocalStorage key for form persistence
+const STORAGE_KEY = "register_form_draft";
+
 interface FormErrors {
   [key: string]: string[];
 }
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { signUp } = useAuth();
   const { success, error: showError, info } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Get role from URL params (passed from landing page)
+  const roleFromUrl = searchParams.get("role") as UserRole | null;
 
   const [formData, setFormData] = useState({
     role: null as UserRole | null,
@@ -37,6 +49,67 @@ export default function RegisterPage() {
     organization: "",
     agreedToTerms: false,
   });
+
+  // Load saved form data from localStorage on mount, or use role from URL
+  useEffect(() => {
+    // If role is passed from URL, use it and skip to step 2
+    if (roleFromUrl && USER_ROLES.some(r => r.value === roleFromUrl)) {
+      setFormData((prev) => ({ ...prev, role: roleFromUrl }));
+      setCurrentStep(2);
+      return;
+    }
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setFormData((prev) => ({
+          ...prev,
+          ...parsed,
+          password: "", // Never persist passwords
+          confirmPassword: "",
+        }));
+        if (parsed.role) {
+          setCurrentStep(2);
+        }
+      }
+    } catch {
+      // Ignore localStorage errors
+    }
+  }, [roleFromUrl]);
+
+  // Save form data to localStorage on change (debounced)
+  const saveToStorage = useCallback(() => {
+    try {
+      const toSave = {
+        ...formData,
+        password: undefined,
+        confirmPassword: undefined,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    } catch {
+      // Ignore localStorage errors
+    }
+  }, [formData]);
+
+  useEffect(() => {
+    const timeout = setTimeout(saveToStorage, 500);
+    return () => clearTimeout(timeout);
+  }, [saveToStorage]);
+
+  // Focus first error field
+  const focusFirstError = useCallback((errorFields: FormErrors) => {
+    const firstErrorField = FORM_FIELDS.find((field) => errorFields[field]);
+    if (firstErrorField && formRef.current) {
+      const input = formRef.current.querySelector<HTMLInputElement>(
+        `[name="${firstErrorField}"], #${firstErrorField.toLowerCase().replace(/\s+/g, "-")}, #${firstErrorField}`
+      );
+      if (input) {
+        input.focus();
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, []);
 
   const updateField = <K extends keyof typeof formData>(
     field: K,
@@ -82,6 +155,8 @@ export default function RegisterPage() {
       if (firstError) {
         showError("Validation Error", firstError);
       }
+      // Focus the first field with an error
+      setTimeout(() => focusFirstError(formattedErrors), 100);
       return false;
     }
     setErrors({});
@@ -164,7 +239,7 @@ export default function RegisterPage() {
           </span>
         </div>
         <span className="font-display font-bold text-xl text-foreground">
-          CapitalInvest
+          BLITZS
         </span>
       </div>
 
@@ -176,7 +251,7 @@ export default function RegisterPage() {
         className="mb-8"
       />
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit}>
         {/* Step 1: Select Role */}
         {currentStep === 1 && (
           <div className="space-y-6 animate-slide-up">
@@ -185,7 +260,7 @@ export default function RegisterPage() {
                 Choose Your Role
               </h2>
               <p className="text-foreground-secondary">
-                Select how you&apos;ll use the CapitalInvest platform
+                Select how you&apos;ll use the BLITZS platform
               </p>
             </div>
 
@@ -278,7 +353,7 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 label="First Name"
                 placeholder="John"
@@ -337,40 +412,31 @@ export default function RegisterPage() {
               autoComplete="new-password"
             />
 
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                id="terms"
-                checked={formData.agreedToTerms}
-                onChange={(e) => updateField("agreedToTerms", e.target.checked)}
-                className={cn(
-                  "mt-1 w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent",
-                  errors.agreedToTerms && "border-danger"
-                )}
-                aria-describedby={
-                  errors.agreedToTerms ? "terms-error" : undefined
-                }
-              />
-              <label
-                htmlFor="terms"
-                className="text-sm text-foreground-secondary"
-              >
-                I agree to the{" "}
-                <a href="/terms" className="text-accent hover:underline">
-                  Terms of Service
-                </a>{" "}
-                and{" "}
-                <a href="/privacy" className="text-accent hover:underline">
-                  Privacy Policy
-                </a>
-              </label>
-            </div>
+            <Checkbox
+              id="agreedToTerms"
+              checked={formData.agreedToTerms}
+              onChange={(e) => updateField("agreedToTerms", e.target.checked)}
+              error={getFieldError("agreedToTerms")}
+              label={
+                <>
+                  I agree to the{" "}
+                  <a href="/terms" className="text-accent hover:underline">
+                    Terms of Service
+                  </a>{" "}
+                  and{" "}
+                  <a href="/privacy" className="text-accent hover:underline">
+                    Privacy Policy
+                  </a>
+                </>
+              }
+            />
             {errors.agreedToTerms && (
               <p
                 id="terms-error"
-                className="text-sm text-danger flex items-center gap-1 -mt-4"
+                className="text-sm text-danger flex items-center gap-1"
+                role="alert"
               >
-                <span className="material-symbols-outlined text-[16px]">
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   error
                 </span>
                 {errors.agreedToTerms[0]}
@@ -404,7 +470,7 @@ export default function RegisterPage() {
             </div>
 
             {/* OAuth Buttons */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button
                 type="button"
                 variant="secondary"
@@ -523,12 +589,23 @@ export default function RegisterPage() {
 
       {/* Login Link */}
       {currentStep < 3 && (
-        <p className="text-center text-sm text-foreground-secondary mt-6">
-          Already have an account?{" "}
-          <a href="/login" className="text-accent hover:underline font-medium">
-            Sign in
-          </a>
-        </p>
+        <div className="mt-6 space-y-3">
+          <p className="text-center text-sm text-foreground-secondary">
+            Already have an account?{" "}
+            <Link
+              href={formData.role ? `/login?role=${formData.role}` : "/login"}
+              className="text-accent hover:underline font-medium"
+            >
+              Sign in
+            </Link>
+          </p>
+          <p className="text-center">
+            <Link href="/" className="text-sm text-foreground-muted hover:text-foreground flex items-center justify-center gap-1">
+              <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+              Back to role selection
+            </Link>
+          </p>
+        </div>
       )}
     </div>
   );

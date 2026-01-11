@@ -1,423 +1,300 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Header } from "@/components/layout";
-import { Card, CardHeader, Button, Badge, ProgressBar, DemoBanner } from "@/components/ui";
-import { Timeline } from "@/components/data-display";
-import { CapitalUtilizationChart } from "@/components/charts";
+import { useState } from "react";
+import { Card, Button } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useToast } from "@/components/ui";
-import { auditApi, portfolioApi } from "@/services";
-import { mockInvestmentTraceability } from "@/data";
-import { formatCurrency, formatDate, truncateAddress } from "@/lib/utils";
-import type { InvestmentTraceability } from "@/services/audit";
+
+// Process stages
+type ProcessStage = "ai_analysis" | "committee_review" | "tokenization";
+type AssetStatus = "in_progress" | "approved" | "action_required" | "rejected";
+
+interface TrackedAsset {
+  id: string;
+  assetId: string;
+  name: string;
+  currentStage: ProcessStage;
+  status: AssetStatus;
+  progressStages: {
+    aiAnalysis: "completed" | "in_progress" | "pending";
+    review: "completed" | "in_progress" | "pending";
+    mint: "completed" | "in_progress" | "pending";
+  };
+}
+
+// Sample data matching the screenshot
+const TRACKED_ASSETS: TrackedAsset[] = [
+  {
+    id: "1",
+    assetId: "SG-2026-X9",
+    name: "Solaris Green Energy Bond",
+    currentStage: "committee_review",
+    status: "in_progress",
+    progressStages: {
+      aiAnalysis: "completed",
+      review: "in_progress",
+      mint: "pending",
+    },
+  },
+  {
+    id: "2",
+    assetId: "NT-2026-B4",
+    name: "Neo-Tokyo REIT",
+    currentStage: "tokenization",
+    status: "approved",
+    progressStages: {
+      aiAnalysis: "completed",
+      review: "completed",
+      mint: "in_progress",
+    },
+  },
+  {
+    id: "3",
+    assetId: "AV-2026-K2",
+    name: "AgriTech Venture Fund",
+    currentStage: "ai_analysis",
+    status: "action_required",
+    progressStages: {
+      aiAnalysis: "in_progress",
+      review: "pending",
+      mint: "pending",
+    },
+  },
+];
+
+// Stage configuration
+const STAGE_CONFIG: Record<ProcessStage, { label: string; icon: string }> = {
+  ai_analysis: { label: "AI Analysis", icon: "auto_awesome" },
+  committee_review: { label: "Committee Review", icon: "groups" },
+  tokenization: { label: "Tokenization", icon: "token" },
+};
+
+// Status configuration
+const STATUS_CONFIG: Record<AssetStatus, { label: string; variant: string }> = {
+  in_progress: { label: "IN PROGRESS", variant: "bg-accent/20 text-accent border-accent/30" },
+  approved: { label: "APPROVED", variant: "bg-success/20 text-success border-success/30" },
+  action_required: { label: "ACTION REQUIRED", variant: "bg-warning/20 text-warning border-warning/30" },
+  rejected: { label: "REJECTED", variant: "bg-danger/20 text-danger border-danger/30" },
+};
 
 export default function TraceabilityPage() {
   const { profile } = useAuth();
-  const { error: showError } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [assets] = useState<TrackedAsset[]>(TRACKED_ASSETS);
 
-  const [loading, setLoading] = useState(true);
-  const [traceability, setTraceability] = useState<InvestmentTraceability | null>(null);
-  const [usingSampleData, setUsingSampleData] = useState(false);
-  const [selectedInvestmentId, setSelectedInvestmentId] = useState<string | null>(null);
-  const [investments, setInvestments] = useState<{ id: string; name: string }[]>([]);
-  const [exportOptions, setExportOptions] = useState({
-    includeFinancial: true,
-    includeESG: true,
-    includeRaw: false,
-  });
+  const filteredAssets = assets.filter(
+    (asset) =>
+      asset.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      asset.assetId.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
-  // Fetch user's portfolio investments to select from
-  const fetchInvestments = useCallback(async () => {
-    try {
-      const result = await portfolioApi.getPortfolioAssets();
-      if (result.success && result.data && result.data.length > 0) {
-        const invList = result.data
-          .filter(a => a.investment)
-          .map(a => ({
-            id: a.investment_id,
-            name: a.investment?.name || "Unknown",
-          }));
+  const userName = profile ? `${profile.first_name} ${profile.last_name}` : "Alex Sterling";
 
-        if (invList.length > 0) {
-          setInvestments(invList);
-          setSelectedInvestmentId(invList[0].id);
-          return invList[0].id;
-        }
-      }
-      return null;
-    } catch (err) {
-      console.error("Failed to fetch investments:", err);
-      return null;
-    }
-  }, []);
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Top Header Bar */}
+      <div className="border-b border-border-light bg-background-secondary">
+        <div className="px-6 py-4 flex items-center justify-between">
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-foreground-muted">ASSETS</span>
+            <span className="text-foreground-muted">/</span>
+            <span className="text-foreground">TRACEABILITY</span>
+          </div>
 
-  // Fetch traceability data for selected investment
-  const fetchTraceability = useCallback(async (investmentId: string) => {
-    setLoading(true);
-    try {
-      const result = await auditApi.getInvestmentTraceability(investmentId);
-
-      if (result.success && result.data) {
-        setTraceability(result.data);
-        setUsingSampleData(false);
-      } else {
-        setUsingSampleData(true);
-        setTraceability(null);
-      }
-    } catch (err) {
-      console.error("Failed to fetch traceability:", err);
-      setUsingSampleData(true);
-      setTraceability(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Verify hash chain integrity
-  const handleVerifyChain = async () => {
-    if (!selectedInvestmentId || usingSampleData) {
-      showError("Demo Mode", "Hash verification disabled in demo mode");
-      return;
-    }
-
-    try {
-      const result = await auditApi.verifyHashChain(selectedInvestmentId);
-      if (result.success && result.data) {
-        if (result.data.valid) {
-          // Show success
-          alert(`Hash Chain Verified: ${result.data.details}`);
-        } else {
-          alert(`Hash Chain Invalid: ${result.data.details}`);
-        }
-      }
-    } catch (err) {
-      showError("Error", "Failed to verify hash chain");
-    }
-  };
-
-  useEffect(() => {
-    const init = async () => {
-      const firstInvestmentId = await fetchInvestments();
-      if (firstInvestmentId) {
-        await fetchTraceability(firstInvestmentId);
-      } else {
-        setUsingSampleData(true);
-        setLoading(false);
-      }
-    };
-    init();
-  }, [fetchInvestments, fetchTraceability]);
-
-  useEffect(() => {
-    if (selectedInvestmentId && !usingSampleData) {
-      fetchTraceability(selectedInvestmentId);
-    }
-  }, [selectedInvestmentId, usingSampleData, fetchTraceability]);
-
-  const userName = profile ? `${profile.first_name} ${profile.last_name}` : "User";
-
-  // Use real data or fall back to mock
-  const trace = usingSampleData ? mockInvestmentTraceability : traceability;
-
-  if (!trace) {
-    return (
-      <div className="min-h-screen">
-        <Header title="Investment Traceability" userName={userName} />
-        <div className="p-6 flex items-center justify-center min-h-[400px]">
-          <div className="flex flex-col items-center gap-4">
-            {loading ? (
-              <>
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-                <p className="text-foreground-secondary">Loading traceability data...</p>
-              </>
-            ) : (
-              <p className="text-foreground-secondary">No traceability data available</p>
-            )}
+          {/* Search and Actions */}
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted text-[18px]">
+                search
+              </span>
+              <input
+                type="text"
+                placeholder="Search proposals..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 pr-4 py-2 w-64 rounded-lg bg-background-tertiary border border-border-light text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent text-sm"
+              />
+            </div>
+            <button className="p-2 rounded-lg hover:bg-background-tertiary transition-colors">
+              <span className="material-symbols-outlined text-foreground-muted">notifications</span>
+            </button>
+            <button className="p-2 rounded-lg hover:bg-background-tertiary transition-colors">
+              <span className="material-symbols-outlined text-foreground-muted">help</span>
+            </button>
           </div>
         </div>
       </div>
-    );
-  }
-
-  const deploymentPercentage = (trace.totalCapitalDeployed / trace.targetCapital) * 100;
-
-  return (
-    <div className="min-h-screen">
-      <Header
-        title={`Investment Traceability: ${trace.investmentName}`}
-        userName={userName}
-        breadcrumbs={[
-          { label: "Traceability", href: "/traceability" },
-          { label: trace.investmentName },
-        ]}
-      />
 
       <div className="p-6 space-y-6">
-        {/* Demo Mode Notice */}
-        {usingSampleData && (
-          <div>
-            <DemoBanner />
-            <p className="text-sm text-foreground-secondary mt-2">
-              No portfolio investments found. Showing sample traceability data.
-            </p>
-          </div>
-        )}
+        {/* Page Title */}
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Traceability Engine</h1>
+          <p className="text-foreground-secondary mt-1 max-w-3xl">
+            Real-time monitoring of the end-to-end evaluation and blockchain tokenization lifecycle. Each step is
+            cryptographically verified for full audit transparency.
+          </p>
+        </div>
 
-        {/* Investment Selector (when using real data) */}
-        {!usingSampleData && investments.length > 1 && (
-          <Card padding="md">
-            <div className="flex items-center gap-4">
-              <label className="text-sm text-foreground-secondary">Select Investment:</label>
-              <select
-                value={selectedInvestmentId || ""}
-                onChange={(e) => setSelectedInvestmentId(e.target.value)}
-                className="bg-background-secondary border border-border rounded-lg px-3 py-2 text-foreground"
-              >
-                {investments.map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    {inv.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </Card>
-        )}
-
-        {/* Header Section */}
+        {/* Process Tracking Section */}
         <Card padding="lg">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <Badge
-                variant={trace.verificationStatus === "verified" ? "success" : "warning"}
-                icon={trace.verificationStatus === "verified" ? "verified" : "pending"}
-                size="lg"
-              >
-                {trace.verificationStatus === "verified" ? "Verified Active" : "Pending Verification"}
-              </Badge>
-              <span className="text-sm text-foreground-muted">
-                ID: #{trace.investmentId?.substring(0, 8) || "INV-0000"}
-              </span>
+          {/* Section Header */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-accent">view_list</span>
+              <h2 className="text-lg font-semibold text-foreground">Process Tracking</h2>
             </div>
             <div className="flex items-center gap-3">
-              <div className="text-right mr-4">
-                <p className="text-sm text-foreground-muted">Contract</p>
-                <code className="text-sm font-mono text-foreground">
-                  {truncateAddress(trace.contractAddress, 8)}
-                </code>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="verified"
-                onClick={handleVerifyChain}
-              >
-                Verify Hash Chain
-              </Button>
-              <Button variant="secondary" size="sm" icon="description">
-                Generate Audit Report
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        {/* Key Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card padding="md">
-            <p className="text-sm text-foreground-secondary mb-1">Total Capital Deployed</p>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-display font-bold text-foreground">
-                {formatCurrency(trace.totalCapitalDeployed)}
-              </span>
-              <span className="text-sm text-foreground-muted">
-                / {formatCurrency(trace.targetCapital)}
-              </span>
-            </div>
-            <ProgressBar
-              value={deploymentPercentage}
-              variant="gradient"
-              size="sm"
-              className="mt-3"
-            />
-            <p className="text-xs text-success mt-2">
-              {deploymentPercentage.toFixed(1)}% deployed
-            </p>
-          </Card>
-
-          <Card padding="md">
-            <p className="text-sm text-foreground-secondary mb-1">Current Valuation</p>
-            <p className="text-2xl font-display font-bold text-foreground">
-              {formatCurrency(trace.currentValuation)}
-            </p>
-            <p className={`text-sm mt-2 ${trace.valuationChange >= 0 ? "text-success" : "text-danger"}`}>
-              {trace.valuationChange >= 0 ? "+" : ""}{(trace.valuationChange * 100).toFixed(1)}% Growth
-            </p>
-          </Card>
-
-          <Card padding="md">
-            <p className="text-sm text-foreground-secondary mb-1">Verification Status</p>
-            <div className="flex items-center gap-2 mt-1">
-              <span className={`w-2 h-2 rounded-full ${trace.verificationStatus === "verified" ? "bg-success animate-pulse" : "bg-warning"}`} />
-              <span className="text-lg font-semibold text-foreground capitalize">
-                {trace.verificationStatus}
-              </span>
-            </div>
-            <p className="text-xs text-foreground-muted mt-2">
-              Last verified: {formatDate(trace.lastVerified, "short")}
-            </p>
-          </Card>
-
-          <Card padding="md">
-            <p className="text-sm text-foreground-secondary mb-1">Last Audit Date</p>
-            <p className="text-2xl font-display font-bold text-foreground">
-              {formatDate(trace.lastAuditDate, "short")}
-            </p>
-            <p className="text-sm text-foreground-muted mt-2">
-              Auditor: {trace.auditor}
-            </p>
-          </Card>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Capital Utilization Chart */}
-          <Card padding="lg" className="lg:col-span-2">
-            <CardHeader
-              title="Capital Utilization Over Time"
-              description={`${formatCurrency(trace.totalCapitalDeployed)} deployed`}
-            />
-            <CapitalUtilizationChart
-              data={trace.capitalUtilization.utilizationHistory}
-              height={280}
-            />
-          </Card>
-
-          {/* Milestone Completion */}
-          <Card padding="lg">
-            <CardHeader title="Milestone Completion" />
-            <div className="space-y-4 mt-4">
-              {trace.milestones.length > 0 ? (
-                trace.milestones.map((milestone) => (
-                  <div key={milestone.id}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-foreground">
-                        {milestone.title}
-                      </span>
-                      <span className="text-sm text-foreground-muted">
-                        {milestone.percentage}%
-                      </span>
-                    </div>
-                    <ProgressBar
-                      value={milestone.percentage}
-                      size="md"
-                      variant={
-                        milestone.status === "completed"
-                          ? "success"
-                          : milestone.status === "in_progress"
-                          ? "default"
-                          : "default"
-                      }
-                    />
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-foreground-muted">No milestones defined</p>
-              )}
-            </div>
-            {trace.milestones.some(m => m.status === "in_progress") && (
-              <Badge variant="info" className="mt-4">
-                {trace.milestones.find(m => m.status === "in_progress")?.title} In-Progress
-              </Badge>
-            )}
-          </Card>
-        </div>
-
-        {/* Audit Trail */}
-        <Card padding="lg">
-          <CardHeader
-            title="Audit Trail & Traceability"
-            description={`${trace.auditTrail.length} entries recorded`}
-            action={
-              <Button variant="ghost" size="sm" icon="filter_list">
+              <Button variant="secondary" size="sm" icon="tune">
                 Filter
               </Button>
-            }
-          />
-          <div className="mt-4">
-            {trace.auditTrail.length > 0 ? (
-              <Timeline
-                entries={trace.auditTrail.map((entry) => ({
-                  id: entry.id,
-                  date: entry.timestamp,
-                  title: entry.action,
-                  description: entry.description,
-                  status: entry.status,
-                  hash: ("transaction_hash" in entry ? entry.transaction_hash : (entry as { transactionHash?: string }).transactionHash) || undefined,
-                }))}
-              />
-            ) : (
-              <p className="text-foreground-muted">No audit trail entries yet</p>
+              <Button variant="secondary" size="sm" icon="download">
+                Export
+              </Button>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-border-light">
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+                    Asset Name
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+                    Current Stage
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+                    Progress Journey
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+                    Status
+                  </th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredAssets.map((asset) => (
+                  <tr key={asset.id} className="border-b border-border-light/50 hover:bg-background-tertiary/50">
+                    {/* Asset Name */}
+                    <td className="py-4 px-4">
+                      <div>
+                        <p className="font-medium text-foreground">{asset.name}</p>
+                        <p className="text-xs text-foreground-muted mt-0.5">ID: {asset.assetId}</p>
+                      </div>
+                    </td>
+
+                    {/* Current Stage */}
+                    <td className="py-4 px-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background-tertiary border border-border-light">
+                        <span className="material-symbols-outlined text-[16px] text-foreground-secondary">
+                          {STAGE_CONFIG[asset.currentStage].icon}
+                        </span>
+                        <span className="text-sm text-foreground">{STAGE_CONFIG[asset.currentStage].label}</span>
+                      </div>
+                    </td>
+
+                    {/* Progress Journey */}
+                    <td className="py-4 px-4">
+                      <div className="flex items-center gap-1">
+                        {/* AI Analysis */}
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={cn(
+                              "h-1.5 w-16 rounded-full",
+                              asset.progressStages.aiAnalysis === "completed"
+                                ? "bg-accent"
+                                : asset.progressStages.aiAnalysis === "in_progress"
+                                ? "bg-warning"
+                                : "bg-background-tertiary"
+                            )}
+                          />
+                          <span className="text-[10px] text-foreground-muted mt-1">AI Analysis</span>
+                        </div>
+
+                        {/* Review */}
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={cn(
+                              "h-1.5 w-16 rounded-full",
+                              asset.progressStages.review === "completed"
+                                ? "bg-accent"
+                                : asset.progressStages.review === "in_progress"
+                                ? "bg-warning"
+                                : "bg-background-tertiary"
+                            )}
+                          />
+                          <span className="text-[10px] text-foreground-muted mt-1">Review</span>
+                        </div>
+
+                        {/* Mint */}
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={cn(
+                              "h-1.5 w-16 rounded-full",
+                              asset.progressStages.mint === "completed"
+                                ? "bg-accent"
+                                : asset.progressStages.mint === "in_progress"
+                                ? "bg-warning"
+                                : "bg-background-tertiary"
+                            )}
+                          />
+                          <span className="text-[10px] text-foreground-muted mt-1">Mint</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="py-4 px-4">
+                      <span
+                        className={cn(
+                          "inline-flex px-3 py-1 rounded text-xs font-semibold border",
+                          STATUS_CONFIG[asset.status].variant
+                        )}
+                      >
+                        {STATUS_CONFIG[asset.status].label}
+                      </span>
+                    </td>
+
+                    {/* Actions */}
+                    <td className="py-4 px-4">
+                      <button className="inline-flex items-center gap-1 text-accent hover:text-accent/80 transition-colors text-sm font-medium">
+                        Audit Trail
+                        <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {filteredAssets.length === 0 && (
+              <div className="py-12 text-center">
+                <p className="text-foreground-muted">No assets found matching your search.</p>
+              </div>
             )}
           </div>
         </Card>
 
-        {/* Export Section */}
-        <Card padding="lg">
-          <CardHeader title="Export Verified Data" />
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2">
-                <input
-                  id="export-financial"
-                  type="checkbox"
-                  checked={exportOptions.includeFinancial}
-                  onChange={(e) =>
-                    setExportOptions((prev) => ({
-                      ...prev,
-                      includeFinancial: e.target.checked,
-                    }))
-                  }
-                  className="w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent cursor-pointer"
-                />
-                <label htmlFor="export-financial" className="text-sm text-foreground cursor-pointer">
-                  Include Financial Metrics
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  id="export-esg"
-                  type="checkbox"
-                  checked={exportOptions.includeESG}
-                  onChange={(e) =>
-                    setExportOptions((prev) => ({
-                      ...prev,
-                      includeESG: e.target.checked,
-                    }))
-                  }
-                  className="w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent cursor-pointer"
-                />
-                <label htmlFor="export-esg" className="text-sm text-foreground cursor-pointer">
-                  Include ESG Impact Data
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  id="export-raw"
-                  type="checkbox"
-                  checked={exportOptions.includeRaw}
-                  onChange={(e) =>
-                    setExportOptions((prev) => ({
-                      ...prev,
-                      includeRaw: e.target.checked,
-                    }))
-                  }
-                  className="w-4 h-4 rounded border-border bg-background-tertiary checked:bg-accent cursor-pointer"
-                />
-                <label htmlFor="export-raw" className="text-sm text-foreground cursor-pointer">
-                  Raw JSON Dump
-                </label>
+        {/* Cryptographic Verification Footer */}
+        <Card padding="md" className="bg-background-tertiary/50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="material-symbols-outlined text-accent text-[24px]">verified_user</span>
+              <div>
+                <p className="font-medium text-foreground">Cryptographic Verification Active</p>
+                <p className="text-sm text-foreground-muted">
+                  All process state changes are hashed and recorded on the Private Hyperledger Fabric. Node: [AS-ETH-01]
+                </p>
               </div>
             </div>
-            <Button icon="download">Download PDF Report</Button>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              <span className="text-sm font-medium text-success">NETWORK STABLE</span>
+            </div>
           </div>
         </Card>
       </div>

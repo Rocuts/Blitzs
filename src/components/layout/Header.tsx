@@ -70,13 +70,19 @@ export function Header({
         {/* Right section - User & Notifications */}
         <div className="flex items-center gap-4 ml-6">
           {/* Search */}
-          <button className="p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors">
-            <span className="material-symbols-outlined text-[20px]">search</span>
+          <button
+            className="p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors touch-target flex items-center justify-center"
+            aria-label="Search"
+          >
+            <span className="material-symbols-outlined icon-md" aria-hidden="true">search</span>
           </button>
 
           {/* Notifications */}
-          <button className="relative p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors">
-            <span className="material-symbols-outlined text-[20px]">notifications</span>
+          <button
+            className="relative p-2 text-foreground-muted hover:text-foreground hover:bg-background-secondary rounded-lg transition-colors touch-target flex items-center justify-center"
+            aria-label={`Notifications${notificationCount > 0 ? ` (${notificationCount} unread)` : ""}`}
+          >
+            <span className="material-symbols-outlined icon-md" aria-hidden="true">notifications</span>
             {notificationCount > 0 && (
               <span className="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold rounded-full bg-danger text-white flex items-center justify-center">
                 {notificationCount > 9 ? "9+" : notificationCount}
@@ -87,7 +93,7 @@ export function Header({
           {/* User Menu */}
           <div className="flex items-center gap-3 pl-4 border-l border-border-light">
             <Avatar name={userName} src={userAvatar} size="sm" />
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <p className="text-sm font-medium text-foreground">{userName}</p>
             </div>
             <button className="text-foreground-muted hover:text-foreground transition-colors">

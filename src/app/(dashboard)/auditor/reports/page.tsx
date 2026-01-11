@@ -17,11 +17,11 @@ interface AuditReport {
 }
 
 const mockReports: AuditReport[] = [
-  { id: "1", name: "Q4 2024 Compliance Report", type: "Quarterly", generatedDate: "2024-12-31", status: "completed", findings: 3 },
-  { id: "2", name: "Investment Fund Audit", type: "Fund Audit", generatedDate: "2024-12-20", status: "completed", findings: 1 },
-  { id: "3", name: "Blockchain Integrity Check", type: "Technical", generatedDate: "2024-12-15", status: "completed", findings: 0 },
-  { id: "4", name: "Regulatory Compliance Review", type: "Regulatory", generatedDate: "2024-12-10", status: "in_progress", findings: 5 },
-  { id: "5", name: "Annual Security Assessment", type: "Security", generatedDate: "2024-12-01", status: "completed", findings: 2 },
+  { id: "1", name: "Q4 2026 Compliance Report", type: "Quarterly", generatedDate: "2026-12-31", status: "completed", findings: 3 },
+  { id: "2", name: "Investment Fund Audit", type: "Fund Audit", generatedDate: "2026-12-20", status: "completed", findings: 1 },
+  { id: "3", name: "Blockchain Integrity Check", type: "Technical", generatedDate: "2026-12-15", status: "completed", findings: 0 },
+  { id: "4", name: "Regulatory Compliance Review", type: "Regulatory", generatedDate: "2026-12-10", status: "in_progress", findings: 5 },
+  { id: "5", name: "Annual Security Assessment", type: "Security", generatedDate: "2026-12-01", status: "completed", findings: 2 },
 ];
 
 export default function AuditorReportsPage() {

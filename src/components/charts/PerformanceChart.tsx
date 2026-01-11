@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   AreaChart,
   Area,
@@ -22,18 +23,38 @@ interface PerformanceDataPoint {
 interface PerformanceChartProps {
   data: PerformanceDataPoint[];
   height?: number;
+  mobileHeight?: number;
   showGrid?: boolean;
   showReturns?: boolean;
   className?: string;
 }
 
+// Hook to get responsive height based on screen size
+function useResponsiveHeight(desktopHeight: number, mobileHeight: number): number {
+  const [height, setHeight] = useState(desktopHeight);
+
+  useEffect(() => {
+    const updateHeight = () => {
+      setHeight(window.innerWidth < 768 ? mobileHeight : desktopHeight);
+    };
+
+    updateHeight();
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
+  }, [desktopHeight, mobileHeight]);
+
+  return height;
+}
+
 export function PerformanceChart({
   data,
   height = 300,
+  mobileHeight = 200,
   showGrid = true,
   showReturns = true,
   className,
 }: PerformanceChartProps) {
+  const responsiveHeight = useResponsiveHeight(height, mobileHeight);
   const formatYAxis = (value: number) => {
     if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
     if (value >= 1000) return `$${(value / 1000).toFixed(0)}K`;
@@ -60,8 +81,8 @@ export function PerformanceChart({
   };
 
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
+    <div className={cn("w-full", className)} role="img" aria-label="Portfolio performance chart">
+      <ResponsiveContainer width="100%" height={responsiveHeight}>
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
           {showGrid && (
             <CartesianGrid

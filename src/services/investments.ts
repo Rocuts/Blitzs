@@ -441,4 +441,24 @@ export const investmentService = {
 
     return { success: true, data: data || [] };
   },
+
+  async getMarketplaceOpportunities(): Promise<ApiResponse<Investment[]>> {
+    const supabase = createClient();
+
+    // Get active investments available for investment
+    const { data, error } = await supabase
+      .from("investments")
+      .select("*")
+      .eq("status", "active")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      return {
+        success: false,
+        error: { code: "FETCH_ERROR", message: error.message },
+      };
+    }
+
+    return { success: true, data: data || [] };
+  },
 };

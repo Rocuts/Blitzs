@@ -1,7 +1,9 @@
 export { Button, type ButtonProps } from "./Button";
 export { Card, CardHeader, CardContent, CardFooter, type CardProps, type CardHeaderProps } from "./Card";
 export { Input, type InputProps } from "./Input";
+export { Textarea, type TextareaProps } from "./Textarea";
 export { Select, type SelectProps, type SelectOption } from "./Select";
+export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Badge, type BadgeProps } from "./Badge";
 export { ProgressBar, StepProgress, type ProgressBarProps, type StepProgressProps } from "./ProgressBar";
 export { Avatar, type AvatarProps } from "./Avatar";
@@ -9,3 +11,6 @@ export { Toggle, type ToggleProps } from "./Toggle";
 export { Tabs, TabsList, TabsTrigger, TabsContent, type TabsProps, type TabsListProps, type TabsTriggerProps, type TabsContentProps } from "./Tabs";
 export { ToastProvider, useToast, type Toast, type ToastType } from "./Toast";
 export { DemoBanner, type DemoBannerProps } from "./DemoBanner";
+export { Skeleton, SkeletonCard, SkeletonTable, SkeletonMetricCard, SkeletonChart, SkeletonAvatar, type SkeletonProps } from "./Skeleton";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { FileDropzone, type FileDropzoneProps } from "./FileDropzone";

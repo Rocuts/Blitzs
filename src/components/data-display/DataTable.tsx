@@ -94,17 +94,19 @@ export function DataTable<T>({
         aria-label={ariaLabel}
       >
         <thead>
-          <tr className="border-b border-border-light">
+          <tr className="border-b border-border-light" role="row">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
+                role="columnheader"
                 className={cn(
                   "px-4 py-3 text-left text-xs font-medium text-foreground-muted uppercase tracking-wider",
                   column.align === "center" && "text-center",
                   column.align === "right" && "text-right"
                 )}
                 style={{ width: column.width }}
+                aria-label={column.header}
               >
                 {column.header}
               </th>

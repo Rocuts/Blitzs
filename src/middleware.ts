@@ -5,8 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 const roleRoutePermissions: Record<string, string[]> = {
   investor: ["/investor", "/marketplace", "/opportunities", "/settings", "/support", "/traceability"],
   asset_manager: ["/manager", "/marketplace", "/opportunities", "/settings", "/support", "/traceability"],
-  committee: ["/committee", "/settings", "/support", "/traceability"],
-  auditor: ["/auditor", "/traceability", "/settings", "/support"],
+  committee: ["/committee", "/marketplace", "/settings", "/support", "/traceability"],
+  auditor: ["/auditor", "/marketplace", "/traceability", "/settings", "/support"],
 };
 
 // Routes that any authenticated user can access
@@ -58,10 +58,10 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith(path)
   );
 
-  // If protected path and not authenticated, redirect to register
+  // If protected path and not authenticated, redirect to landing page
   if (isProtectedPath && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/register";
+    url.pathname = "/";
     url.searchParams.set("redirect", pathname);
     return NextResponse.redirect(url);
   }
@@ -99,8 +99,9 @@ export async function middleware(request: NextRequest) {
   const isAuthPath = authPaths.some((path) =>
     pathname.startsWith(path)
   );
+  const isLandingPage = pathname === "/";
 
-  if (isAuthPath && user && !pathname.includes("/verify")) {
+  if ((isAuthPath || isLandingPage) && user && !pathname.includes("/verify")) {
     // Get user profile to determine redirect
     type ProfileRole = { role: string };
     const { data: profile } = await supabase

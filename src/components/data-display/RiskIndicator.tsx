@@ -26,18 +26,24 @@ export function RiskIndicator({
       textColor: "text-success",
       bgColor: "bg-success/10",
       label: label || "Low",
+      icon: "check_circle",
+      ariaLabel: "Low risk",
     },
     moderate: {
       color: "bg-warning",
       textColor: "text-warning",
       bgColor: "bg-warning/10",
       label: label || "Moderate",
+      icon: "warning",
+      ariaLabel: "Moderate risk",
     },
     high: {
       color: "bg-danger",
       textColor: "text-danger",
       bgColor: "bg-danger/10",
       label: label || "High",
+      icon: "error",
+      ariaLabel: "High risk",
     },
   };
 
@@ -59,19 +65,26 @@ export function RiskIndicator({
     },
   };
 
-  const { color, textColor, bgColor, label: displayLabel } = config[level];
+  const { color, textColor, bgColor, label: displayLabel, icon, ariaLabel } = config[level];
   const { dot, text, padding } = sizeConfig[size];
 
   if (!showLabel) {
     return (
-      <span className={cn("inline-block rounded-full", dot, color, className)} />
+      <span
+        className={cn("inline-flex items-center justify-center rounded-full", dot, color, className)}
+        role="img"
+        aria-label={ariaLabel}
+        title={ariaLabel}
+      />
     );
   }
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
+    <div className={cn("flex flex-col gap-1", className)} role="status" aria-label={`Risk level: ${displayLabel}`}>
       <div className={cn("inline-flex items-center gap-2 rounded-full", bgColor, padding, "w-fit")}>
-        <span className={cn("rounded-full", dot, color)} />
+        <span className={cn("material-symbols-outlined", text, textColor)} aria-hidden="true">
+          {icon}
+        </span>
         <span className={cn("font-medium", text, textColor)}>{displayLabel}</span>
       </div>
       {description && (

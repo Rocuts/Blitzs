@@ -83,7 +83,6 @@ export const NAVIGATION_ITEMS: Record<UserRole, { label: string; href: string; i
   ],
   asset_manager: [
     { label: "Dashboard", href: "/manager", icon: "dashboard" },
-    { label: "Investments", href: "/manager/investments", icon: "account_balance" },
     { label: "New Opportunity", href: "/opportunities/new", icon: "add_circle" },
     { label: "Traceability", href: "/traceability", icon: "verified" },
   ],
@@ -95,7 +94,6 @@ export const NAVIGATION_ITEMS: Record<UserRole, { label: string; href: string; i
   ],
   auditor: [
     { label: "Audit Dashboard", href: "/auditor", icon: "fact_check" },
-    { label: "Traceability", href: "/traceability", icon: "verified" },
     { label: "Reports", href: "/auditor/reports", icon: "summarize" },
   ],
 };
@@ -239,7 +237,7 @@ export const TIME_RANGES = [
 
 // AI model info
 export const AI_MODEL = {
-  name: "CapitalInvest-AI",
+  name: "BLITZS-AI",
   version: "2.0",
   confidence_threshold: 0.7,
 } as const;

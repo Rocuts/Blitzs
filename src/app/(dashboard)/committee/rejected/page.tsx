@@ -20,9 +20,9 @@ interface RejectedProposal {
 }
 
 const mockRejectedProposals: RejectedProposal[] = [
-  { id: "1", name: "Crypto Mining Facility", sector: "Technology", amount: 10000000, rejectedDate: "2024-12-18", reason: "High risk profile", aiScore: 42 },
-  { id: "2", name: "Speculative Real Estate", sector: "Real Estate", amount: 4500000, rejectedDate: "2024-12-12", reason: "Insufficient documentation", aiScore: 55 },
-  { id: "3", name: "Unregulated Finance", sector: "Finance", amount: 6000000, rejectedDate: "2024-12-08", reason: "Compliance concerns", aiScore: 38 },
+  { id: "1", name: "Crypto Mining Facility", sector: "Technology", amount: 10000000, rejectedDate: "2026-12-18", reason: "High risk profile", aiScore: 42 },
+  { id: "2", name: "Speculative Real Estate", sector: "Real Estate", amount: 4500000, rejectedDate: "2026-12-12", reason: "Insufficient documentation", aiScore: 55 },
+  { id: "3", name: "Unregulated Finance", sector: "Finance", amount: 6000000, rejectedDate: "2026-12-08", reason: "Compliance concerns", aiScore: 38 },
 ];
 
 export default function CommitteeRejectedPage() {

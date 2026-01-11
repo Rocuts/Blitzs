@@ -21,7 +21,7 @@ export function AuthHero({
           </span>
         </div>
         <span className="font-display font-bold text-xl text-foreground">
-          CapitalInvest
+          BLITZS
         </span>
       </div>
 
@@ -112,7 +112,7 @@ export function AuthHero({
 
       {/* Footer */}
       <div className="flex items-center gap-6 text-sm text-foreground-muted z-10">
-        <span>© 2024 CapitalInvest</span>
+        <span>© 2026 BLITZS</span>
         <a href="#" className="hover:text-foreground transition-colors">Privacy</a>
         <a href="#" className="hover:text-foreground transition-colors">Terms</a>
       </div>

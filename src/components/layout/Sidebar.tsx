@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAVIGATION_ITEMS, SECONDARY_NAV } from "@/lib/constants";
 import type { UserRole } from "@/types";
 import { Avatar } from "@/components/ui";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 interface SidebarProps {
   userRole: UserRole;
@@ -27,11 +28,18 @@ export function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { signOut } = useAuth();
   const navItems = NAVIGATION_ITEMS[userRole];
 
   const handleNavClick = () => {
     // Close mobile menu when navigating
     onMobileClose?.();
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    router.push("/");
   };
 
   const sidebarContent = (
@@ -53,7 +61,7 @@ export function Sidebar({
         </div>
         {!collapsed && (
           <span className="font-display font-bold text-lg text-foreground">
-            CapitalInvest
+            BLITZS
           </span>
         )}
 
@@ -81,16 +89,18 @@ export function Sidebar({
                   onClick={handleNavClick}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    "text-sm font-medium",
+                    "text-sm font-medium min-h-[44px]",
                     isActive
                       ? "bg-accent/10 text-accent"
                       : "text-foreground-secondary hover:text-foreground hover:bg-background-tertiary",
-                    collapsed && "justify-center px-2"
+                    collapsed && "justify-center px-2 min-w-[44px]"
                   )}
                   aria-current={isActive ? "page" : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  title={collapsed ? item.label : undefined}
                 >
                   <span
-                    className="material-symbols-outlined text-[20px]"
+                    className="material-symbols-outlined icon-md"
                     aria-hidden="true"
                   >
                     {item.icon}
@@ -117,16 +127,18 @@ export function Sidebar({
                   onClick={handleNavClick}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    "text-sm font-medium",
+                    "text-sm font-medium min-h-[44px]",
                     isActive
                       ? "bg-accent/10 text-accent"
                       : "text-foreground-secondary hover:text-foreground hover:bg-background-tertiary",
-                    collapsed && "justify-center px-2"
+                    collapsed && "justify-center px-2 min-w-[44px]"
                   )}
                   aria-current={isActive ? "page" : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  title={collapsed ? item.label : undefined}
                 >
                   <span
-                    className="material-symbols-outlined text-[20px]"
+                    className="material-symbols-outlined icon-md"
                     aria-hidden="true"
                   >
                     {item.icon}
@@ -162,6 +174,7 @@ export function Sidebar({
           )}
           {!collapsed && (
             <button
+              onClick={handleLogout}
               className="text-foreground-muted hover:text-foreground transition-colors"
               aria-label="Log out"
             >

@@ -35,3 +35,6 @@ export type { InvestmentTraceability } from "./audit";
 // Export document service
 export { documentService } from "./documents";
 export type { UploadedDocument } from "./documents";
+
+// Export investment service
+export { investmentService } from "./investments";

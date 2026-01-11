@@ -25,7 +25,7 @@ const FAQ_ITEMS = [
   {
     question: "What are the different user roles?",
     answer:
-      "CapitalInvest supports four roles: Investors (track portfolios), Asset Managers (submit opportunities), Committee Members (review proposals), and Auditors (access audit trails).",
+      "BLITZS supports four roles: Investors (track portfolios), Asset Managers (submit opportunities), Committee Members (review proposals), and Auditors (access audit trails).",
   },
   {
     question: "How is my data secured?",

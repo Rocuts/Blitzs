@@ -13,7 +13,7 @@ npm run lint     # Run ESLint
 
 ## Architecture Overview
 
-This is **CapitalInvest**, a Next.js 16 (App Router) investment management platform with AI-powered analysis and blockchain traceability features.
+This is **BLITZS**, a Next.js 16 (App Router) investment management platform with AI-powered analysis and blockchain traceability features.
 
 ### Route Groups
 

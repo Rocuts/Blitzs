@@ -31,9 +31,14 @@ export function AIInsightSidebar({
   };
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <aside
+      className={cn("space-y-4", className)}
+      aria-label="AI Insights"
+      aria-live="polite"
+      aria-atomic="false"
+    >
       <div className="flex items-center gap-2">
-        <span className="material-symbols-outlined text-accent text-[20px]">
+        <span className="material-symbols-outlined text-accent icon-md" aria-hidden="true">
           auto_awesome
         </span>
         <h3 className="text-sm font-semibold text-foreground">AI Insights</h3>
@@ -43,7 +48,7 @@ export function AIInsightSidebar({
         <Card className="bg-accent/5 border-accent/20">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
-              <span className="material-symbols-outlined text-accent text-[18px]">
+              <span className="material-symbols-outlined text-accent icon-sm" aria-hidden="true">
                 analytics
               </span>
             </div>
@@ -58,7 +63,7 @@ export function AIInsightSidebar({
         </Card>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-3" role="log" aria-label="AI analysis updates">
         {insights.map((insight) => {
           const { icon, color, bg } = getInsightConfig(insight.type);
 
@@ -69,14 +74,16 @@ export function AIInsightSidebar({
                 "flex items-start gap-3 p-3 rounded-lg",
                 bg
               )}
+              role="article"
+              aria-label={`${insight.type} insight`}
             >
-              <span className={cn("material-symbols-outlined text-[18px] mt-0.5", color)}>
+              <span className={cn("material-symbols-outlined icon-sm mt-0.5", color)} aria-hidden="true">
                 {icon}
               </span>
               <div className="flex-1">
                 <p className="text-sm text-foreground">{insight.message}</p>
                 {insight.action && (
-                  <button className="text-xs font-medium text-accent hover:underline mt-1">
+                  <button className="text-xs font-medium text-accent hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
                     {insight.action}
                   </button>
                 )}
@@ -88,9 +95,9 @@ export function AIInsightSidebar({
 
       <div className="pt-4 border-t border-border-light">
         <p className="text-xs text-foreground-muted text-center">
-          Powered by CapitalInvest AI
+          Powered by BLITZS AI
         </p>
       </div>
-    </div>
+    </aside>
   );
 }

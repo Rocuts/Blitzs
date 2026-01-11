@@ -1,26 +1,82 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-display";
 import { AllocationChart } from "@/components/charts";
-import { currentUser, mockPortfolio, mockAssets } from "@/data";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { portfolioApi } from "@/services";
 import { formatCurrency, formatPercentage } from "@/lib/utils";
-import type { PortfolioAsset } from "@/types";
+import type { PortfolioAssetWithInvestment } from "@/types/database";
+import type { PortfolioMetrics, PortfolioAllocation } from "@/services/portfolio";
+
+// Fallback mock data for empty portfolios
+const mockAllocations: PortfolioAllocation[] = [
+  { assetClass: "renewables", label: "Renewables", percentage: 40, value: 558000, color: "#22C55E" },
+  { assetClass: "tech", label: "Technology", percentage: 28, value: 390600, color: "#8B5CF6" },
+  { assetClass: "real_estate", label: "Real Estate", percentage: 32, value: 446400, color: "#10B981" },
+];
 
 export default function PortfolioPage() {
-  const assetColumns: Column<PortfolioAsset>[] = [
+  const { profile } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState<PortfolioMetrics | null>(null);
+  const [allocations, setAllocations] = useState<PortfolioAllocation[]>([]);
+  const [assets, setAssets] = useState<PortfolioAssetWithInvestment[]>([]);
+  const [usingSampleData, setUsingSampleData] = useState(false);
+
+  useEffect(() => {
+    async function fetchPortfolioData() {
+      setLoading(true);
+      try {
+        const [metricsRes, allocationsRes, assetsRes] = await Promise.all([
+          portfolioApi.getPortfolioMetrics(),
+          portfolioApi.getAllocations(),
+          portfolioApi.getPortfolioAssets(),
+        ]);
+
+        let usingMockData = false;
+
+        if (metricsRes.success && metricsRes.data) {
+          setMetrics(metricsRes.data);
+        }
+        if (allocationsRes.success && allocationsRes.data) {
+          if (allocationsRes.data.length > 0) {
+            setAllocations(allocationsRes.data);
+          } else {
+            setAllocations(mockAllocations);
+            usingMockData = true;
+          }
+        }
+        if (assetsRes.success && assetsRes.data) {
+          setAssets(assetsRes.data);
+        }
+
+        setUsingSampleData(usingMockData);
+      } catch (error) {
+        console.error("Failed to fetch portfolio data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchPortfolioData();
+  }, []);
+
+  const assetColumns: Column<PortfolioAssetWithInvestment>[] = [
     {
       key: "investment.name",
       header: "Asset Name",
-      render: (value) => (
+      render: (_value, row) => (
         <span className="font-medium text-foreground">
-          {typeof value === "string" ? value : "-"}
+          {row.investment?.name || "-"}
         </span>
       ),
     },
     {
-      key: "tokenId",
+      key: "token_id",
       header: "Token ID",
       render: (value) => (
         <code className="text-xs text-foreground-muted font-mono bg-background-tertiary px-2 py-1 rounded">
@@ -29,12 +85,12 @@ export default function PortfolioPage() {
       ),
     },
     {
-      key: "investedAmount",
+      key: "invested_amount",
       header: "Capital Invested",
       render: (value) => formatCurrency(typeof value === "number" ? value : 0),
     },
     {
-      key: "currentValue",
+      key: "current_value",
       header: "Current Value",
       render: (value) => (
         <span className="font-medium">
@@ -43,7 +99,7 @@ export default function PortfolioPage() {
       ),
     },
     {
-      key: "returnPercentage",
+      key: "return_percentage",
       header: "ROI",
       render: (value) => {
         const numValue = typeof value === "number" ? value : 0;
@@ -59,47 +115,90 @@ export default function PortfolioPage() {
       header: "Status",
       render: (value) => (
         <Badge variant={value === "active" ? "success" : "default"} size="sm">
-          {typeof value === "string" ? value : "-"}
+          {typeof value === "string" ? value : "active"}
         </Badge>
       ),
     },
   ];
 
+  const userName = profile ? `${profile.first_name} ${profile.last_name}` : "User";
+  const totalInvested = metrics?.totalInvested || 0;
+  const totalValue = metrics?.totalValue || 0;
+  const returnPercentage = metrics?.returnPercentage || 0;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen">
+        <Header title="My Portfolio" userName={userName} notificationCount={0} />
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="flex flex-col items-center gap-4">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
+            <p className="text-foreground-secondary">Loading portfolio...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <Header
         title="My Portfolio"
-        userName={`${currentUser.firstName} ${currentUser.lastName}`}
+        userName={userName}
         notificationCount={3}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" icon="download">
               Export
             </Button>
-            <Button icon="add">Add Investment</Button>
+            <Link href="/marketplace">
+              <Button icon="add">Add Investment</Button>
+            </Link>
           </div>
         }
       />
 
       <div className="p-6 space-y-6">
+        {/* Demo Mode Banner */}
+        {usingSampleData && (
+          <div className="rounded-lg border border-accent/20 bg-accent/5 p-4">
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-accent text-[20px] mt-0.5">
+                auto_awesome
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-accent">Demo Mode</p>
+                <p className="text-xs text-foreground-secondary mt-1">
+                  Allocation chart displays sample data. Your actual holdings will appear here once you make investments.
+                </p>
+              </div>
+              <Link href="/marketplace">
+                <Button size="sm" variant="secondary">
+                  Browse Opportunities
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Portfolio Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card padding="lg">
             <p className="text-sm text-foreground-secondary">Total Invested</p>
             <p className="text-2xl font-bold text-foreground mt-1">
-              {formatCurrency(mockPortfolio.totalInvested)}
+              {formatCurrency(totalInvested)}
             </p>
           </Card>
           <Card padding="lg">
             <p className="text-sm text-foreground-secondary">Current Value</p>
-            <p className="text-2xl font-bold text-success mt-1">
-              {formatCurrency(mockPortfolio.totalValue)}
+            <p className={`text-2xl font-bold mt-1 ${totalValue >= totalInvested ? "text-success" : "text-danger"}`}>
+              {formatCurrency(totalValue)}
             </p>
           </Card>
           <Card padding="lg">
             <p className="text-sm text-foreground-secondary">Total Return</p>
-            <p className="text-2xl font-bold text-success mt-1">
-              {formatPercentage(mockPortfolio.returnPercentage)}
+            <p className={`text-2xl font-bold mt-1 ${returnPercentage >= 0 ? "text-success" : "text-danger"}`}>
+              {returnPercentage >= 0 ? "+" : ""}{formatPercentage(returnPercentage)}
             </p>
           </Card>
         </div>
@@ -109,13 +208,13 @@ export default function PortfolioPage() {
           <Card padding="lg">
             <CardHeader title="Portfolio Allocation" />
             <AllocationChart
-              data={mockPortfolio.allocations.map((a) => ({
+              data={allocations.map((a) => ({
                 name: a.label,
                 value: a.value,
                 percentage: a.percentage,
                 color: a.color,
               }))}
-              totalValue={mockPortfolio.totalInvested}
+              totalValue={totalInvested || 1395000}
               height={250}
             />
           </Card>
@@ -124,19 +223,41 @@ export default function PortfolioPage() {
           <Card padding="lg" className="lg:col-span-2">
             <CardHeader
               title="Holdings"
-              description={`${mockAssets.length} active investments`}
+              description={
+                assets.length > 0
+                  ? `${assets.length} active investments`
+                  : "No holdings yet"
+              }
               action={
-                <Button variant="ghost" size="sm" icon="filter_list">
-                  Filter
-                </Button>
+                assets.length > 0 ? (
+                  <Button variant="ghost" size="sm" icon="filter_list">
+                    Filter
+                  </Button>
+                ) : undefined
               }
             />
-            <DataTable
-              columns={assetColumns}
-              data={mockAssets}
-              getRowKey={(row) => row.investmentId}
-              ariaLabel="Portfolio holdings table"
-            />
+            {assets.length > 0 ? (
+              <DataTable
+                columns={assetColumns}
+                data={assets}
+                getRowKey={(row) => row.investment_id}
+                ariaLabel="Portfolio holdings table"
+              />
+            ) : (
+              <div className="py-12 text-center">
+                <span className="material-symbols-outlined text-[48px] text-foreground-muted mb-4">
+                  account_balance_wallet
+                </span>
+                <p className="text-foreground-secondary mb-4">
+                  No holdings yet. Start building your portfolio today.
+                </p>
+                <Link href="/marketplace">
+                  <Button icon="search">
+                    Browse Opportunities
+                  </Button>
+                </Link>
+              </div>
+            )}
           </Card>
         </div>
       </div>

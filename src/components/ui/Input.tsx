@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -9,11 +9,18 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   helperText?: string;
   icon?: string;
   iconPosition?: "left" | "right";
+  showPasswordToggle?: boolean;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, icon, iconPosition = "left", type, id, ...props }, ref) => {
+  ({ className, label, error, helperText, icon, iconPosition = "left", type, id, showPasswordToggle, ...props }, ref) => {
+    const [showPassword, setShowPassword] = useState(false);
     const inputId = id || label?.toLowerCase().replace(/\s+/g, "-");
+
+    // Determine if this is a password field that should show toggle
+    const isPasswordField = type === "password";
+    const shouldShowToggle = isPasswordField && showPasswordToggle !== false;
+    const inputType = isPasswordField && showPassword ? "text" : type;
 
     return (
       <div className="w-full">
@@ -34,7 +41,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            type={type}
+            type={inputType}
             aria-invalid={!!error}
             aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
             className={cn(
@@ -44,13 +51,38 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               "focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent",
               "disabled:opacity-50 disabled:cursor-not-allowed",
               icon && iconPosition === "left" && "pl-10",
-              icon && iconPosition === "right" && "pr-10",
+              icon && iconPosition === "right" && !shouldShowToggle && "pr-10",
+              shouldShowToggle && "pr-12",
+              shouldShowToggle && icon && iconPosition === "right" && "pr-20",
               error && "border-danger focus:border-danger focus:ring-danger",
               className
             )}
             {...props}
           />
-          {icon && iconPosition === "right" && (
+          {icon && iconPosition === "right" && !shouldShowToggle && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]" aria-hidden="true">
+              {icon}
+            </span>
+          )}
+          {shouldShowToggle && (
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className={cn(
+                "absolute top-1/2 -translate-y-1/2 p-1.5 rounded-md",
+                "text-foreground-muted hover:text-foreground",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "transition-colors",
+                icon && iconPosition === "right" ? "right-10" : "right-2"
+              )}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {showPassword ? "visibility_off" : "visibility"}
+              </span>
+            </button>
+          )}
+          {shouldShowToggle && icon && iconPosition === "right" && (
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted material-symbols-outlined text-[20px]" aria-hidden="true">
               {icon}
             </span>

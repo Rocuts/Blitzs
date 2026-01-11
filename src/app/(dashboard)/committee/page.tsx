@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Header } from "@/components/layout";
-import { Card, CardHeader, Button, Badge, DemoBanner } from "@/components/ui";
+import { Card, CardHeader, Button, Badge, DemoBanner, ConfirmDialog } from "@/components/ui";
 import { RiskSummary } from "@/components/data-display";
 import { AIScoreBadge, TokenizationReadinessCard, ProjectedCAGRCard } from "@/components/ai";
 import { ROIProjectionChart } from "@/components/charts";
@@ -35,6 +35,12 @@ export default function CommitteeReviewPage() {
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [selectedProposal, setSelectedProposal] = useState<ProposalWithDetails | null>(null);
   const [usingSampleData, setUsingSampleData] = useState(false);
+
+  // Confirmation dialog state
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    type: "approve" | "reject" | null;
+  }>({ open: false, type: null });
 
   // Transform database proposal to queue item format
   const toQueueItem = (p: ProposalWithDetails): ProposalQueueItem => ({
@@ -105,51 +111,46 @@ export default function CommitteeReviewPage() {
     }
   }, [selectedProposalId, usingSampleData, fetchProposalDetail]);
 
-  // Handle approve action
-  const handleApprove = async () => {
+  // Open confirmation dialog for approve/reject
+  const openConfirmDialog = (type: "approve" | "reject") => {
     if (usingSampleData || !selectedProposalId) {
       showError("Demo Mode", "Actions are disabled in demo mode");
       return;
     }
+    setConfirmDialog({ open: true, type });
+  };
 
-    setActionLoading("approve");
+  // Handle confirmed action
+  const handleConfirmedAction = async () => {
+    if (!confirmDialog.type || !selectedProposalId) return;
+
+    const actionType = confirmDialog.type;
+    setActionLoading(actionType);
+    setConfirmDialog({ open: false, type: null });
+
     try {
-      const result = await proposalApi.vote(selectedProposalId, "approve");
+      const result = await proposalApi.vote(selectedProposalId, actionType);
       if (result.success) {
-        success("Vote Recorded", "Your approval vote has been recorded");
+        success(
+          "Vote Recorded",
+          actionType === "approve"
+            ? "Your approval vote has been recorded"
+            : "Your rejection vote has been recorded"
+        );
         await fetchProposals();
       } else {
         showError("Vote Failed", result.error?.message || "Failed to record vote");
       }
-    } catch (err) {
+    } catch {
       showError("Error", "An unexpected error occurred");
     } finally {
       setActionLoading(null);
     }
   };
 
-  // Handle reject action
-  const handleReject = async () => {
-    if (usingSampleData || !selectedProposalId) {
-      showError("Demo Mode", "Actions are disabled in demo mode");
-      return;
-    }
-
-    setActionLoading("reject");
-    try {
-      const result = await proposalApi.vote(selectedProposalId, "reject");
-      if (result.success) {
-        success("Vote Recorded", "Your rejection vote has been recorded");
-        await fetchProposals();
-      } else {
-        showError("Vote Failed", result.error?.message || "Failed to record vote");
-      }
-    } catch (err) {
-      showError("Error", "An unexpected error occurred");
-    } finally {
-      setActionLoading(null);
-    }
-  };
+  // Legacy handlers that now use confirmation dialog
+  const handleApprove = () => openConfirmDialog("approve");
+  const handleReject = () => openConfirmDialog("reject");
 
   // Handle request info action
   const handleRequestInfo = async () => {
@@ -554,6 +555,27 @@ export default function CommitteeReviewPage() {
           </div>
         </div>
       </div>
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onClose={() => setConfirmDialog({ open: false, type: null })}
+        onConfirm={handleConfirmedAction}
+        title={
+          confirmDialog.type === "approve"
+            ? "Approve this proposal?"
+            : "Reject this proposal?"
+        }
+        description={
+          confirmDialog.type === "approve"
+            ? `You are about to vote to approve "${selectedProposal?.investment?.name || "this proposal"}". This action will be recorded on the blockchain and cannot be undone.`
+            : `You are about to vote to reject "${selectedProposal?.investment?.name || "this proposal"}". This action will be recorded on the blockchain and cannot be undone.`
+        }
+        confirmLabel={confirmDialog.type === "approve" ? "Approve" : "Reject"}
+        cancelLabel="Cancel"
+        variant={confirmDialog.type === "reject" ? "danger" : "default"}
+        loading={actionLoading !== null}
+      />
     </div>
   );
 }

@@ -7,7 +7,7 @@ export const mockUsers: User[] = [
     firstName: "Alex",
     lastName: "Morgan",
     role: "investor",
-    createdAt: "2024-01-15T10:30:00Z",
+    createdAt: "2026-01-15T10:30:00Z",
     organization: "Morgan Capital Partners",
     verified: true,
     reputationScore: 5,
@@ -15,12 +15,12 @@ export const mockUsers: User[] = [
   },
   {
     id: "usr_002",
-    email: "sarah.chen@capitalinvest.com",
+    email: "sarah.chen@blitzs.com",
     firstName: "Sarah",
     lastName: "Chen",
     role: "committee",
     createdAt: "2023-06-20T08:00:00Z",
-    organization: "CapitalInvest",
+    organization: "BLITZS",
     verified: true,
   },
   {

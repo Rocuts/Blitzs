@@ -64,7 +64,7 @@ export default function DashboardLayout({
               </span>
             </div>
             <span className="font-display font-bold text-foreground">
-              CapitalInvest
+              BLITZS
             </span>
           </div>
         </div>
