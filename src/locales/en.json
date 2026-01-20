@@ -623,7 +623,10 @@
     "pending": "PENDING",
     "participateGovernance": "Participate in asset governance",
     "governanceComingSoon": "Governance features coming soon",
-    "block": "Block"
+    "block": "Block",
+    "status": "Status",
+    "passed": "Passed",
+    "failed": "Failed"
   },
   "committee": {
     "title": "Investment Committee",

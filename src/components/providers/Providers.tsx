@@ -1,9 +1,10 @@
 "use client";
 
 import { ReactNode } from "react";
-import { ToastProvider } from "@/components/ui";
+import { ToastProvider, CommandPaletteProvider } from "@/components/ui";
 import { AuthProvider } from "./AuthProvider";
 import { LanguageProvider } from "./LanguageProvider";
+import { ThemeProvider } from "./ThemeProvider";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -11,10 +12,14 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <ToastProvider>{children}</ToastProvider>
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <CommandPaletteProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </CommandPaletteProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

@@ -62,11 +62,11 @@ export function AuthHero({
         <div className="absolute top-1/4 -right-32 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
         <div className="absolute bottom-1/4 -left-32 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl" />
 
-        {/* 3D Cube Illustration */}
+        {/* 3D Cube Illustration with Animated Nodes */}
         <div className="absolute bottom-12 right-12 w-64 h-64 xl:w-80 xl:h-80">
-          <svg viewBox="0 0 200 200" className="w-full h-full opacity-30">
-            {/* Cube outline */}
-            <g stroke="currentColor" strokeWidth="1" fill="none" className="text-accent">
+          <svg viewBox="0 0 200 200" className="w-full h-full opacity-40">
+            {/* Cube outline with animated lines */}
+            <g stroke="currentColor" strokeWidth="1" fill="none" className="text-accent blockchain-lines">
               {/* Front face */}
               <path d="M50 80 L100 50 L150 80 L150 140 L100 170 L50 140 Z" />
               {/* Top face */}
@@ -76,23 +76,35 @@ export function AuthHero({
               {/* Internal lines */}
               <path d="M100 110 L100 170" />
               <path d="M50 80 L100 110" />
-
-              {/* Blockchain nodes */}
-              <circle cx="50" cy="80" r="4" fill="currentColor" />
-              <circle cx="100" cy="50" r="4" fill="currentColor" />
-              <circle cx="150" cy="80" r="4" fill="currentColor" />
-              <circle cx="150" cy="140" r="4" fill="currentColor" />
-              <circle cx="100" cy="170" r="4" fill="currentColor" />
-              <circle cx="50" cy="140" r="4" fill="currentColor" />
-              <circle cx="100" cy="110" r="4" fill="currentColor" />
             </g>
 
-            {/* Additional decorative elements */}
-            <g className="text-accent/40">
-              <circle cx="30" cy="100" r="2" fill="currentColor" />
-              <circle cx="170" cy="100" r="2" fill="currentColor" />
-              <circle cx="100" cy="30" r="2" fill="currentColor" />
-              <circle cx="100" cy="190" r="2" fill="currentColor" />
+            {/* Animated Blockchain nodes - Main cube vertices */}
+            <g className="text-accent">
+              <circle cx="50" cy="80" r="4" fill="currentColor" className="blockchain-node-1" />
+              <circle cx="100" cy="50" r="4" fill="currentColor" className="blockchain-node-2" />
+              <circle cx="150" cy="80" r="4" fill="currentColor" className="blockchain-node-3" />
+              <circle cx="150" cy="140" r="4" fill="currentColor" className="blockchain-node-4" />
+              <circle cx="100" cy="170" r="4" fill="currentColor" className="blockchain-node-5" />
+              <circle cx="50" cy="140" r="4" fill="currentColor" className="blockchain-node-6" />
+              <circle cx="100" cy="110" r="5" fill="currentColor" className="blockchain-node-center" />
+            </g>
+
+            {/* Additional decorative elements - Outer nodes */}
+            <g className="text-accent/50">
+              <circle cx="30" cy="100" r="2" fill="currentColor" className="blockchain-outer-1" />
+              <circle cx="170" cy="100" r="2" fill="currentColor" className="blockchain-outer-2" />
+              <circle cx="100" cy="30" r="2" fill="currentColor" className="blockchain-outer-3" />
+              <circle cx="100" cy="190" r="2" fill="currentColor" className="blockchain-outer-4" />
+            </g>
+
+            {/* Floating particles around the cube */}
+            <g className="text-accent/30">
+              <circle cx="70" cy="60" r="1.5" fill="currentColor" className="blockchain-particle-1" />
+              <circle cx="130" cy="60" r="1.5" fill="currentColor" className="blockchain-particle-2" />
+              <circle cx="160" cy="110" r="1.5" fill="currentColor" className="blockchain-particle-3" />
+              <circle cx="130" cy="160" r="1.5" fill="currentColor" className="blockchain-particle-4" />
+              <circle cx="70" cy="160" r="1.5" fill="currentColor" className="blockchain-particle-5" />
+              <circle cx="40" cy="110" r="1.5" fill="currentColor" className="blockchain-particle-6" />
             </g>
           </svg>
         </div>

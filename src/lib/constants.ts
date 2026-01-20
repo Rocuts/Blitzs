@@ -1,44 +1,63 @@
-// Design tokens
+// Design tokens - 2026 Top-Tier Glassmorphism Palette
 export const COLORS = {
-  // Primary palette
+  // Primary palette - Light mode defaults (adapts via CSS variables)
   background: {
-    primary: "#111722",
-    secondary: "#1a2332",
-    tertiary: "#243044",
+    primary: "#FAFBFD",
+    secondary: "#F1F5F9",
+    tertiary: "#E8EEF5",
+    elevated: "#FFFFFF",
   },
+  // Accent colors - Vibrant Indigo/Violet spectrum
   accent: {
-    primary: "#135bec",
-    hover: "#1a6ff7",
-    muted: "rgba(19, 91, 236, 0.1)",
+    primary: "#6366F1",
+    hover: "#4F46E5",
+    muted: "rgba(99, 102, 241, 0.08)",
+    secondary: "#8B5CF6",
+    tertiary: "#A855F7",
   },
+  // Text colors
   text: {
-    primary: "#f1f5f9",
-    secondary: "#94a3b8",
-    muted: "#64748b",
+    primary: "#0F172A",
+    secondary: "#475569",
+    muted: "#94A3B8",
   },
+  // Border colors
   border: {
-    default: "#334155",
-    light: "#1e293b",
+    default: "#E2E8F0",
+    light: "rgba(148, 163, 184, 0.2)",
+    glass: "rgba(255, 255, 255, 0.5)",
   },
-  // Risk colors
+  // Risk colors - Vibrant and clear
   risk: {
-    low: "#10b981",
-    moderate: "#f59e0b",
-    high: "#ef4444",
+    low: "#22C55E",
+    moderate: "#F59E0B",
+    high: "#EF4444",
   },
   // Status colors
   status: {
-    success: "#10b981",
-    warning: "#f59e0b",
-    error: "#ef4444",
-    info: "#135bec",
+    success: "#22C55E",
+    successMuted: "rgba(34, 197, 94, 0.1)",
+    warning: "#F59E0B",
+    warningMuted: "rgba(245, 158, 11, 0.1)",
+    error: "#EF4444",
+    errorMuted: "rgba(239, 68, 68, 0.1)",
+    info: "#0EA5E9",
+    infoMuted: "rgba(14, 165, 233, 0.1)",
   },
-  // Chart colors
+  // Chart colors - Gradient spectrum
   chart: {
-    primary: "#135bec",
-    secondary: "#6366f1",
-    tertiary: "#8b5cf6",
-    quaternary: "#a855f7",
+    primary: "#6366F1",
+    secondary: "#8B5CF6",
+    tertiary: "#A855F7",
+    quaternary: "#EC4899",
+    quinary: "#0EA5E9",
+  },
+  // Gradient definitions
+  gradients: {
+    primary: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
+    secondary: "linear-gradient(135deg, #8B5CF6 0%, #A855F7 100%)",
+    accent: "linear-gradient(135deg, #6366F1 0%, #EC4899 100%)",
+    success: "linear-gradient(135deg, #22C55E 0%, #10B981 100%)",
   },
 } as const;
 

@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { SPRING_PRESETS, scaleIn } from "@/lib/animations";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Button } from "./Button";
 
 export interface ConfirmDialogProps {
@@ -29,6 +32,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const reducedMotion = useReducedMotion();
 
   // Focus management
   useEffect(() => {
@@ -108,8 +112,6 @@ export function ConfirmDialog({
     };
   }, [open]);
 
-  if (!open) return null;
-
   const iconConfig = {
     danger: { icon: "warning", color: "text-danger", bg: "bg-danger/10" },
     warning: { icon: "error", color: "text-warning", bg: "bg-warning/10" },
@@ -119,71 +121,111 @@ export function ConfirmDialog({
   const { icon, color, bg } = iconConfig[variant];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby={description ? "confirm-dialog-description" : undefined}
-    >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 animate-fade-in"
-        onClick={loading ? undefined : onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-dialog-title"
+          aria-describedby={description ? "confirm-dialog-description" : undefined}
+        >
+          {/* Backdrop */}
+          <motion.div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={loading ? undefined : onClose}
+            aria-hidden="true"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          />
 
-      {/* Dialog */}
-      <div
-        ref={dialogRef}
-        className={cn(
-          "relative w-full max-w-md bg-background-secondary rounded-xl shadow-xl",
-          "animate-slide-up p-6"
-        )}
-      >
-        <div className="flex items-start gap-4">
-          <div className={cn("w-12 h-12 rounded-full flex items-center justify-center shrink-0", bg)}>
-            <span className={cn("material-symbols-outlined text-[24px]", color)} aria-hidden="true">
-              {icon}
-            </span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2
-              id="confirm-dialog-title"
-              className="text-lg font-semibold text-foreground"
-            >
-              {title}
-            </h2>
-            {description && (
-              <p
-                id="confirm-dialog-description"
-                className="mt-2 text-sm text-foreground-secondary"
-              >
-                {description}
-              </p>
+          {/* Dialog */}
+          <motion.div
+            ref={dialogRef}
+            className={cn(
+              "relative w-full max-w-md bg-background-secondary rounded-xl shadow-xl p-6",
+              "border border-border-light"
             )}
-          </div>
-        </div>
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.95, y: 10 }
+            }
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, scale: 1, y: 0 }
+            }
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.95, y: 10 }
+            }
+            transition={SPRING_PRESETS.snappy}
+          >
+            <div className="flex items-start gap-4">
+              <motion.div
+                className={cn(
+                  "w-12 h-12 rounded-full flex items-center justify-center shrink-0",
+                  bg
+                )}
+                initial={reducedMotion ? {} : { scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={SPRING_PRESETS.bouncy}
+              >
+                <span
+                  className={cn("material-symbols-outlined text-[24px]", color)}
+                  aria-hidden="true"
+                >
+                  {icon}
+                </span>
+              </motion.div>
+              <div className="flex-1 min-w-0">
+                <h2
+                  id="confirm-dialog-title"
+                  className="text-lg font-semibold text-foreground"
+                >
+                  {title}
+                </h2>
+                {description && (
+                  <p
+                    id="confirm-dialog-description"
+                    className="mt-2 text-sm text-foreground-secondary"
+                  >
+                    {description}
+                  </p>
+                )}
+              </div>
+            </div>
 
-        <div className="flex justify-end gap-3 mt-6">
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={loading}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            ref={confirmButtonRef}
-            variant={variant === "danger" ? "danger" : "primary"}
-            onClick={onConfirm}
-            loading={loading}
-            disabled={loading}
-          >
-            {confirmLabel}
-          </Button>
+            <motion.div
+              className="flex justify-end gap-3 mt-6"
+              initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1, ...SPRING_PRESETS.gentle }}
+            >
+              <Button
+                variant="secondary"
+                onClick={onClose}
+                disabled={loading}
+              >
+                {cancelLabel}
+              </Button>
+              <Button
+                ref={confirmButtonRef}
+                variant={variant === "danger" ? "danger" : "primary"}
+                onClick={onConfirm}
+                loading={loading}
+                disabled={loading}
+              >
+                {confirmLabel}
+              </Button>
+            </motion.div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

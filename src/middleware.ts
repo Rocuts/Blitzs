@@ -63,9 +63,15 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  
+  // MOCK AUTH: Bypass Supabase if mock_session cookie exists
+  if (request.cookies.has("mock_session")) {
+    user = { id: "test-user-id", email: "test@example.com", app_metadata: {}, user_metadata: {}, aud: "authenticated", created_at: new Date().toISOString() };
+  } else {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  }
 
   const pathname = request.nextUrl.pathname;
 
@@ -101,11 +107,19 @@ export async function middleware(request: NextRequest) {
     if (!isSharedRoute) {
       // Fetch user's role from profile
       type ProfileRole = { role: string };
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single<ProfileRole>();
+      let profile: ProfileRole | null = null;
+
+      // MOCK AUTH: Return fake profile
+      if (request.cookies.has("mock_session")) {
+        profile = { role: "investor" }; 
+      } else {
+        const { data } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single<ProfileRole>();
+        profile = data;
+      }
 
       const userRole = profile?.role || "investor";
       const allowedRoutes = roleRoutePermissions[userRole] || [];
@@ -131,11 +145,18 @@ export async function middleware(request: NextRequest) {
   if ((isAuthPath || isLandingPage) && user && !pathname.includes("/verify")) {
     // Get user profile to determine redirect
     type ProfileRole = { role: string };
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single<ProfileRole>();
+    let profile: ProfileRole | null = null;
+    
+    if (request.cookies.has("mock_session")) {
+       profile = { role: "investor" };
+    } else {
+       const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single<ProfileRole>();
+       profile = data;
+    }
 
     // Check for redirect parameter with security validation
     const redirectTo = request.nextUrl.searchParams.get("redirect");

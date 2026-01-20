@@ -78,6 +78,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    // MOCK AUTH: Check for mock session on load
+    if (document.cookie.includes("mock_session=true")) {
+      const mockUser = {
+        id: "test-user-id",
+        email: "test@example.com",
+        app_metadata: {},
+        user_metadata: {},
+        aud: "authenticated",
+        created_at: new Date().toISOString(),
+      } as User;
+
+      const mockProfile: Profile = {
+        id: "test-user-id",
+        email: "test@example.com",
+        first_name: "Test",
+        last_name: "User",
+        role: "investor",
+        verified: true,
+        organization: "Test Org",
+        reputation_score: 100,
+        reputation_level: "Bronze",
+        avatar_url: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        kyc_status: "verified",
+      };
+
+      setSession({
+        access_token: "mock-token",
+        refresh_token: "mock-refresh",
+        expires_in: 3600,
+        token_type: "bearer",
+        user: mockUser,
+      });
+      setUser(mockUser);
+      setProfile(mockProfile);
+      setLoading(false);
+      return;
+    }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -129,6 +169,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    // MOCK AUTH
+    if ((email === "test@test.com" || email === "test@example.com") && password === "1234") {
+      document.cookie = "mock_session=true; path=/; max-age=86400";
+      
+      const mockUser = {
+        id: "test-user-id",
+        email: "test@example.com",
+        app_metadata: {},
+        user_metadata: {},
+        aud: "authenticated",
+        created_at: new Date().toISOString(),
+      } as User;
+
+      const mockProfile: Profile = {
+        id: "test-user-id",
+        email: "test@example.com",
+        first_name: "Test",
+        last_name: "User",
+        role: "investor",
+        verified: true,
+        organization: "Test Org",
+        reputation_score: 100,
+        reputation_level: "Bronze",
+        avatar_url: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        kyc_status: "verified",
+      };
+
+      setUser(mockUser);
+      setProfile(mockProfile);
+      setSession({
+        access_token: "mock-token",
+        refresh_token: "mock-refresh",
+        expires_in: 3600,
+        token_type: "bearer",
+        user: mockUser,
+      });
+
+      return { error: null };
+    }
+
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -137,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    document.cookie = "mock_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

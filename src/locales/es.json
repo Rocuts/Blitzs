@@ -623,7 +623,10 @@
     "pending": "PENDIENTE",
     "participateGovernance": "Participa en la gobernanza del activo",
     "governanceComingSoon": "Funciones de gobernanza próximamente",
-    "block": "Bloque"
+    "block": "Bloque",
+    "status": "Estado",
+    "passed": "Aprobado",
+    "failed": "Fallido"
   },
   "committee": {
     "title": "Comité de Inversiones",
