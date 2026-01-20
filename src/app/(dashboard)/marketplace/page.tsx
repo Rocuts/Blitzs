@@ -10,6 +10,7 @@ import { AIScoreBadge } from "@/components/ai";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui";
 import { investmentService, portfolioApi } from "@/services";
+import { createClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { SECTORS, RISK_LEVELS } from "@/lib/constants";
 import type { Investment } from "@/types/database";
@@ -384,7 +385,8 @@ export default function MarketplacePage() {
       }
 
       // Real investment via portfolio API
-      const result = await portfolioApi.addToPortfolio(selectedOpportunity.id, amount);
+      const supabase = createClient();
+      const result = await portfolioApi.addToPortfolio(supabase, selectedOpportunity.id, amount);
 
       if (result.success) {
         success(t("investmentSuccessful"), `${t("investedAmount", { amount: formatCurrency(amount), name: selectedOpportunity.name || "" })}`);

@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { portfolioApi } from "@/services";
 import { formatCurrency, formatPercentage } from "@/lib/utils";
 import type { PortfolioAssetWithInvestment } from "@/types/database";
+import { createClient } from "@/lib/supabase/client";
 import type { PortfolioMetrics, PortfolioAllocation } from "@/services/portfolio";
 
 // Fallback mock data for empty portfolios
@@ -30,11 +31,12 @@ export default function PortfolioPage() {
   useEffect(() => {
     async function fetchPortfolioData() {
       setLoading(true);
+      const supabase = createClient();
       try {
         const [metricsRes, allocationsRes, assetsRes] = await Promise.all([
-          portfolioApi.getPortfolioMetrics(),
-          portfolioApi.getAllocations(),
-          portfolioApi.getPortfolioAssets(),
+          portfolioApi.getPortfolioMetrics(supabase),
+          portfolioApi.getAllocations(supabase),
+          portfolioApi.getPortfolioAssets(supabase),
         ]);
 
         let usingMockData = false;

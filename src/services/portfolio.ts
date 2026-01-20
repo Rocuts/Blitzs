@@ -3,8 +3,8 @@
  * Real Supabase implementation for portfolio management
  */
 
-import { createClient } from "@/lib/supabase/client";
 import type { ApiResponse } from "./types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   PortfolioAsset,
   PortfolioAssetWithInvestment,
@@ -56,11 +56,9 @@ const ASSET_CLASS_LABELS: Record<string, string> = {
 };
 
 export const portfolioService = {
-  async getPortfolioAssets(): Promise<
+  async getPortfolioAssets(supabase: SupabaseClient): Promise<
     ApiResponse<PortfolioAssetWithInvestment[]>
   > {
-    const supabase = createClient();
-
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -92,9 +90,7 @@ export const portfolioService = {
     return { success: true, data: data || [] };
   },
 
-  async getPortfolioMetrics(): Promise<ApiResponse<PortfolioMetrics>> {
-    const supabase = createClient();
-
+  async getPortfolioMetrics(supabase: SupabaseClient): Promise<ApiResponse<PortfolioMetrics>> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -148,9 +144,7 @@ export const portfolioService = {
     };
   },
 
-  async getAllocations(): Promise<ApiResponse<PortfolioAllocation[]>> {
-    const supabase = createClient();
-
+  async getAllocations(supabase: SupabaseClient): Promise<ApiResponse<PortfolioAllocation[]>> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -208,9 +202,7 @@ export const portfolioService = {
     return { success: true, data: allocations };
   },
 
-  async getPerformanceHistory(): Promise<ApiResponse<PerformanceDataPoint[]>> {
-    const supabase = createClient();
-
+  async getPerformanceHistory(supabase: SupabaseClient): Promise<ApiResponse<PerformanceDataPoint[]>> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -276,11 +268,10 @@ export const portfolioService = {
   },
 
   async addToPortfolio(
+    supabase: SupabaseClient,
     investmentId: string,
     amount: number
   ): Promise<ApiResponse<{ id: string }>> {
-    const supabase = createClient();
-
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -341,11 +332,9 @@ export const portfolioService = {
     return { success: true, data: { id: data?.id || "" } };
   },
 
-  async getReputationScore(): Promise<
+  async getReputationScore(supabase: SupabaseClient): Promise<
     ApiResponse<{ level: number; title: string; percentile: number; points: number }>
   > {
-    const supabase = createClient();
-
     const {
       data: { user },
     } = await supabase.auth.getUser();

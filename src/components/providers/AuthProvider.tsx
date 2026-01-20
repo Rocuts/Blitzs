@@ -60,7 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const supabase = createClient();
+  // Initialize Supabase client once
+  const [supabase] = useState(() => createClient());
 
   const fetchProfile = useCallback(
     async (userId: string) => {
@@ -79,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // MOCK AUTH: Check for mock session on load
-    if (document.cookie.includes("mock_session=true")) {
+    if (typeof document !== "undefined" && document.cookie.includes("mock_session=true")) {
       const mockUser = {
         id: "test-user-id",
         email: "test@example.com",
@@ -125,8 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
 
       if (session?.user) {
-        // Use setTimeout to avoid potential race conditions with profile creation
-        setTimeout(() => fetchProfile(session.user.id), 100);
+        await fetchProfile(session.user.id);
       } else {
         setProfile(null);
       }
@@ -140,8 +140,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile(session.user.id);
+      } else if (!document.cookie.includes("mock_session=true")) {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
