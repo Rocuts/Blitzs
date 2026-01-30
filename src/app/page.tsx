@@ -65,10 +65,6 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-6 pt-4">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-success">verified</span>
-              <span className="text-sm text-foreground-secondary">{t("secCompliant")}</span>
-            </div>
-            <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-accent">shield</span>
               <span className="text-sm text-foreground-secondary">{t("bankGradeSecurity")}</span>
             </div>
