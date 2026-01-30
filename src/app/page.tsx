@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, ThemeToggle } from "@/components/ui";
 import { useLanguage } from "@/components/providers";
 import { USER_ROLES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -30,16 +30,22 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background flex relative">
-      {/* Language Toggle - Fixed Position */}
-      <button
-        onClick={toggleLocale}
-        className="fixed top-4 right-4 z-50 flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-foreground-muted hover:text-foreground bg-background-secondary hover:bg-background-tertiary rounded-lg transition-colors shadow-lg border border-border-light"
-        aria-label={tLang("toggle")}
-        title={tLang("toggle")}
-      >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
-        <span className="uppercase font-semibold">{locale === "en" ? "ES" : "EN"}</span>
-      </button>
+      {/* Theme & Language Toggle - Fixed Position */}
+      <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <ThemeToggle
+          variant="icon"
+          className="bg-background-secondary hover:bg-background-tertiary shadow-lg border border-border-light"
+        />
+        <button
+          onClick={toggleLocale}
+          className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-foreground-muted hover:text-foreground bg-background-secondary hover:bg-background-tertiary rounded-lg transition-colors shadow-lg border border-border-light"
+          aria-label={tLang("toggle")}
+          title={tLang("toggle")}
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span className="uppercase font-semibold">{locale === "en" ? "ES" : "EN"}</span>
+        </button>
+      </div>
 
       {/* Left side - Hero */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-accent/20 via-background-secondary to-background-tertiary p-12 flex-col justify-between">
