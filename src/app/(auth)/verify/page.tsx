@@ -126,6 +126,7 @@ export default function VerifyPage() {
           size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
         });
         setStatus((prev) => ({ ...prev, documentUploaded: true }));
+        setCurrentStep("biometric");
         success(t("documentUploaded"), t("idUploadedSuccessfully"));
       } else {
         showError(t("uploadFailed"), response.error?.message || tCommon("retry"));
@@ -664,7 +665,7 @@ export default function VerifyPage() {
 
             {currentStep === "complete" ? (
               <div>
-                <h3 className="text-2xl font-bold text-foreground">{tRoles("investor")}</h3>
+                <h3 className="text-2xl font-bold text-foreground">{tRoles(userRole === "asset_manager" ? "assetManager" : userRole)}</h3>
                 <p className="text-sm text-foreground-secondary mt-1">
                   {t("fullPlatformAccess")}
                 </p>

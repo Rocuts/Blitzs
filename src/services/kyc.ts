@@ -223,6 +223,18 @@ export const kycService = {
       };
     }
 
+    const hasSelfie = docs?.some((d) => d.document_type === "selfie");
+
+    if (!hasSelfie) {
+      return {
+        success: false,
+        error: {
+          code: "MISSING_BIOMETRIC",
+          message: "Please complete biometric verification before submitting",
+        },
+      };
+    }
+
     const { error } = await supabase
       .from("profiles")
       .update({ kyc_status: "in_review" } as never)
