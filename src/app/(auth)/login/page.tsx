@@ -44,7 +44,9 @@ export default function LoginPage() {
   // Show error if redirected from failed auth callback
   const callbackError = searchParams.get("error");
   useEffect(() => {
-    if (callbackError === "auth_error") {
+    if (callbackError === "expired") {
+      showError(t("signInFailed"), t("sessionExpiredPleaseLogin"));
+    } else if (callbackError === "auth_error") {
       showError(t("signInFailed"), t("sessionExpiredPleaseLogin"));
     }
   }, [callbackError]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,7 +81,7 @@ export default function LoginPage() {
     info(t("signingIn"));
 
     try {
-      const { error } = await signIn(formData.email, formData.password);
+      const { error, profile: freshProfile } = await signIn(formData.email, formData.password);
 
       if (error) {
         // Handle specific Supabase error for unconfirmed email
@@ -93,8 +95,8 @@ export default function LoginPage() {
         }
       } else {
         success(t("welcomeBack"), t("welcomeBackMsg"));
-        // Redirect based on user's actual role from profile
-        const userRole = profile?.role || selectedRole || "investor";
+        // Use freshly fetched profile role to avoid stale closure issue
+        const userRole = freshProfile?.role || profile?.role || selectedRole || "investor";
         router.push(getDashboardPath(userRole));
       }
     } catch {

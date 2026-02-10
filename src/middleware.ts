@@ -135,14 +135,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Auth pages - redirect if already logged in
+  // Auth pages - redirect if already logged in (except /verify which needs auth)
   const authPaths = ["/register", "/login"];
   const isAuthPath = authPaths.some((path) =>
     pathname.startsWith(path)
   );
   const isLandingPage = pathname === "/";
+  const isVerifyPath = pathname.startsWith("/verify");
 
-  if ((isAuthPath || isLandingPage) && user && !pathname.includes("/verify")) {
+  // Don't redirect authenticated users away from /verify - they need it for KYC
+  if ((isAuthPath || isLandingPage) && user && !isVerifyPath) {
     // Get user profile to determine redirect
     type ProfileRole = { role: string };
     let profile: ProfileRole | null = null;

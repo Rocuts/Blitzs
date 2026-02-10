@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   // Handle errors passed directly by Supabase (e.g., expired link)
   if (errorParam) {
     const errorCode = errorDescription?.includes("expired") ? "expired" : "auth_error";
-    return NextResponse.redirect(`${origin}/register?error=${errorCode}`);
+    return NextResponse.redirect(`${origin}/login?error=${errorCode}`);
   }
 
   // Validate next parameter to prevent open redirect attacks
@@ -55,8 +55,8 @@ export async function GET(request: Request) {
     // Provide more specific error code based on the failure reason
     const errorMsg = error.message?.toLowerCase() || "";
     const specificError = errorMsg.includes("expired") ? "expired" : "auth_error";
-    return NextResponse.redirect(`${origin}/register?error=${specificError}`);
+    return NextResponse.redirect(`${origin}/login?error=${specificError}`);
   }
 
-  return NextResponse.redirect(`${origin}/register?error=auth_error`);
+  return NextResponse.redirect(`${origin}/login?error=auth_error`);
 }

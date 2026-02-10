@@ -7,7 +7,7 @@ import { Button, Card, Badge, useToast } from "@/components/ui";
 import { StepProgress } from "@/components/ui/ProgressBar";
 import { cn } from "@/lib/utils";
 import { kycApi } from "@/services";
-import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 type VerificationStep = "document" | "biometric" | "review" | "complete";
 
@@ -25,6 +25,7 @@ export default function VerifyPage() {
   const tRoles = useTranslations("roles");
   const tCommon = useTranslations("common");
   const { success, error: showError, info } = useToast();
+  const { user, profile, loading: authLoading } = useAuth();
 
   const VERIFICATION_STEPS = [
     { id: 1, title: t("identityUpload"), description: t("governmentId") },
@@ -32,7 +33,6 @@ export default function VerifyPage() {
     { id: 3, title: t("roleAssignment"), description: t("accessLevel") },
     { id: 4, title: t("accessGranted"), description: t("complete") },
   ];
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [currentStep, setCurrentStep] = useState<VerificationStep>("document");
   const [isUploading, setIsUploading] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -54,7 +54,8 @@ export default function VerifyPage() {
     size: string;
   } | null>(null);
   const [videoReady, setVideoReady] = useState(false);
-  const [userRole, setUserRole] = useState<string>("investor");
+
+  const userRole = profile?.role || "investor";
 
   // Helper function to get dashboard path based on role
   const getDashboardPath = (role: string): string => {
@@ -67,35 +68,13 @@ export default function VerifyPage() {
     return paths[role] || "/investor";
   };
 
-  // Check authentication on mount and fetch user role
+  // Redirect unauthenticated users after AuthProvider finishes loading
   useEffect(() => {
-    const checkAuth = async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        showError(t("authRequired"), t("pleaseRegisterFirst"));
-        router.push("/register");
-        return;
-      }
-
-      // Fetch user role from profile
-      type ProfileRole = { role: string };
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single<ProfileRole>();
-
-      if (profile?.role) {
-        setUserRole(profile.role);
-      }
-
-      setIsCheckingAuth(false);
-    };
-
-    checkAuth();
-  }, [router, showError]);
+    if (!authLoading && !user) {
+      showError(t("authRequired"), t("pleaseRegisterFirst"));
+      router.push("/login");
+    }
+  }, [authLoading, user, router, showError, t]);
 
   // Handle file upload
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -317,8 +296,8 @@ export default function VerifyPage() {
     }
   };
 
-  // Show loading state while checking authentication
-  if (isCheckingAuth) {
+  // Show loading state while AuthProvider is initializing
+  if (authLoading || !user) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
