@@ -47,7 +47,7 @@ interface AuthContextType {
   signIn: (
     email: string,
     password: string
-  ) => Promise<{ error: Error | null }>;
+  ) => Promise<{ error: Error | null; profile?: Profile | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -119,29 +119,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // Track whether initial session has been handled to avoid double-fetch
+    let initialSessionHandled = false;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // Skip the INITIAL_SESSION event if getSession already handled it
+      if (event === "INITIAL_SESSION" && initialSessionHandled) {
+        return;
+      }
+
       setSession(session);
       setUser(session?.user ?? null);
 
-      if (session?.user) {
-        await fetchProfile(session.user.id);
-      } else {
-        setProfile(null);
+      try {
+        if (session?.user) {
+          await fetchProfile(session.user.id);
+        } else {
+          setProfile(null);
+        }
+      } catch {
+        // Ensure loading is cleared even if profile fetch fails
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     });
 
     // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      initialSessionHandled = true;
       setSession(session);
       setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      } else if (!document.cookie.includes("mock_session=true")) {
-        setLoading(false);
+      try {
+        if (session?.user) {
+          await fetchProfile(session.user.id);
+        }
+      } catch {
+        // Ensure loading is cleared even if profile fetch fails
+      } finally {
+        if (!document.cookie.includes("mock_session=true")) {
+          setLoading(false);
+        }
       }
     });
 
@@ -169,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   };
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string): Promise<{ error: Error | null; profile?: Profile | null }> => {
     // MOCK AUTH: For development/demo only
     if ((email === "test@test.com" || email === "test@example.com") && password === "1234") {
       document.cookie = "mock_session=true; path=/; max-age=86400";
@@ -209,7 +228,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: mockUser,
       });
 
-      return { error: null };
+      return { error: null, profile: mockProfile };
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -222,6 +241,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(data.user);
       setSession(data.session);
       await fetchProfile(data.user.id);
+      // Return the freshly fetched profile directly from Supabase
+      const { data: freshProfile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", data.user.id)
+        .single();
+      return { error: null, profile: freshProfile };
     }
 
     return { error };

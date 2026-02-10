@@ -582,9 +582,9 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-3">
               <Button
                 type="button"
-                onClick={() => router.push("/verify")}
+                onClick={() => router.push("/login")}
               >
-                {t("continueToKyc")}
+                {tAuth("signIn")}
               </Button>
               <Button
                 type="button"
