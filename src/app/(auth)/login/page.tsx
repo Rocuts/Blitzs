@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -15,8 +15,8 @@ interface FormErrors {
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn } = useAuth();
-  const { success, error: showError, info } = useToast();
+  const { signIn, profile } = useAuth();
+  const { success, error: showError, info, warning } = useToast();
   const t = useTranslations("auth");
   const tRoles = useTranslations("roles");
 
@@ -29,6 +29,25 @@ export default function LoginPage() {
 
   // Get role from URL params (passed from landing page)
   const selectedRole = searchParams.get("role");
+
+  // Helper to get dashboard path based on role
+  const getDashboardPath = (role: string): string => {
+    const paths: Record<string, string> = {
+      investor: "/investor",
+      asset_manager: "/manager",
+      committee: "/committee",
+      auditor: "/auditor",
+    };
+    return paths[role] || "/investor";
+  };
+
+  // Show error if redirected from failed auth callback
+  const callbackError = searchParams.get("error");
+  useEffect(() => {
+    if (callbackError === "auth_error") {
+      showError(t("signInFailed"), t("sessionExpiredPleaseLogin"));
+    }
+  }, [callbackError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateField = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -63,12 +82,20 @@ export default function LoginPage() {
       const { error } = await signIn(formData.email, formData.password);
 
       if (error) {
-        showError(t("signInFailed"), t("invalidCredentials"));
-        setErrors({ password: [t("invalidCredentials")] });
+        // Handle specific Supabase error for unconfirmed email
+        const msg = error.message?.toLowerCase() || "";
+        if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
+          warning(t("emailNotConfirmed"), t("pleaseCheckEmailFirst"));
+          setErrors({ email: [t("emailNotConfirmed")] });
+        } else {
+          showError(t("signInFailed"), t("invalidCredentials"));
+          setErrors({ password: [t("invalidCredentials")] });
+        }
       } else {
         success(t("welcomeBack"), t("welcomeBackMsg"));
-        // Redirect based on role or default to investor dashboard
-        router.push("/investor");
+        // Redirect based on user's actual role from profile
+        const userRole = profile?.role || selectedRole || "investor";
+        router.push(getDashboardPath(userRole));
       }
     } catch {
       showError(t("signInFailed"), t("unexpectedError"));

@@ -44,6 +44,16 @@ export default function RegisterPage() {
   // Get role from URL params (passed from landing page)
   const roleFromUrl = searchParams.get("role") as UserRole | null;
 
+  // Show error if redirected from failed auth callback (e.g., expired email link)
+  const callbackError = searchParams.get("error");
+  useEffect(() => {
+    if (callbackError === "auth_error") {
+      showError(t("verificationLinkFailed"), t("linkExpiredOrInvalid"));
+    } else if (callbackError === "expired") {
+      showError(t("verificationLinkFailed"), t("linkExpiredRegisterAgain"));
+    }
+  }, [callbackError]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [formData, setFormData] = useState({
     role: null as UserRole | null,
     email: "",

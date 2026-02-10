@@ -99,7 +99,10 @@
     "account": "account",
     "validationError": "Validation Error",
     "termsOfService": "Terms of Service",
-    "privacyPolicy": "Privacy Policy"
+    "privacyPolicy": "Privacy Policy",
+    "emailNotConfirmed": "Email not confirmed",
+    "pleaseCheckEmailFirst": "Please check your email and click the verification link before signing in",
+    "sessionExpiredPleaseLogin": "Your session has expired. Please sign in again"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -463,7 +466,10 @@
     "emailSent": "Email sent!",
     "checkYourInbox": "Please check your inbox",
     "failedToSendEmail": "Failed to send email",
-    "agreeToTerms": "I agree to the"
+    "agreeToTerms": "I agree to the",
+    "verificationLinkFailed": "Verification link failed",
+    "linkExpiredOrInvalid": "The verification link is invalid or has expired. Please try registering again or resend the verification email",
+    "linkExpiredRegisterAgain": "Your verification link has expired. Please request a new one"
   },
   "verify": {
     "secureProtocol": "Secure Protocol",

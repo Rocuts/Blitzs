@@ -32,6 +32,14 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const nextParam = searchParams.get("next");
+  const errorParam = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+
+  // Handle errors passed directly by Supabase (e.g., expired link)
+  if (errorParam) {
+    const errorCode = errorDescription?.includes("expired") ? "expired" : "auth_error";
+    return NextResponse.redirect(`${origin}/register?error=${errorCode}`);
+  }
 
   // Validate next parameter to prevent open redirect attacks
   const next = isValidRedirectUrl(nextParam) ? nextParam : "/verify";
@@ -43,6 +51,11 @@ export async function GET(request: Request) {
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`);
     }
+
+    // Provide more specific error code based on the failure reason
+    const errorMsg = error.message?.toLowerCase() || "";
+    const specificError = errorMsg.includes("expired") ? "expired" : "auth_error";
+    return NextResponse.redirect(`${origin}/register?error=${specificError}`);
   }
 
   return NextResponse.redirect(`${origin}/register?error=auth_error`);

@@ -170,10 +170,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
-    // MOCK AUTH
+    // MOCK AUTH: For development/demo only
     if ((email === "test@test.com" || email === "test@example.com") && password === "1234") {
       document.cookie = "mock_session=true; path=/; max-age=86400";
-      
+
       const mockUser = {
         id: "test-user-id",
         email: "test@example.com",
@@ -212,10 +212,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: null };
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+
+    // After successful login, immediately fetch profile so it's available for redirect
+    if (!error && data.user) {
+      setUser(data.user);
+      setSession(data.session);
+      await fetchProfile(data.user.id);
+    }
+
     return { error };
   };
 
