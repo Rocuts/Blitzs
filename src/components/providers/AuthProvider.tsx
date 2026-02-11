@@ -242,10 +242,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: null, profile: mockProfile };
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    let { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+
+    // If email is not confirmed, auto-confirm via server-side admin API and retry
+    if (error) {
+      const msg = error.message?.toLowerCase() || "";
+      if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
+        try {
+          const res = await fetch("/api/auth/confirm-user", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email }),
+          });
+          if (res.ok) {
+            // Retry login after auto-confirming
+            const retry = await supabase.auth.signInWithPassword({ email, password });
+            data = retry.data;
+            error = retry.error;
+          }
+        } catch {
+          // If auto-confirm fails, fall through with the original error
+        }
+      }
+    }
 
     // After successful login, immediately fetch profile so it's available for redirect
     if (!error && data.user) {

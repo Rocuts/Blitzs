@@ -16,7 +16,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, profile } = useAuth();
-  const { success, error: showError, info, warning } = useToast();
+  const { success, error: showError, info } = useToast();
   const t = useTranslations("auth");
   const tRoles = useTranslations("roles");
 
@@ -84,15 +84,8 @@ export default function LoginPage() {
       const { error, profile: freshProfile } = await signIn(formData.email, formData.password);
 
       if (error) {
-        // Handle specific Supabase error for unconfirmed email
-        const msg = error.message?.toLowerCase() || "";
-        if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
-          warning(t("emailNotConfirmed"), t("pleaseCheckEmailFirst"));
-          setErrors({ email: [t("emailNotConfirmed")] });
-        } else {
-          showError(t("signInFailed"), t("invalidCredentials"));
-          setErrors({ password: [t("invalidCredentials")] });
-        }
+        showError(t("signInFailed"), t("invalidCredentials"));
+        setErrors({ password: [t("invalidCredentials")] });
       } else {
         success(t("welcomeBack"), t("welcomeBackMsg"));
         // Use freshly fetched profile role to avoid stale closure issue
