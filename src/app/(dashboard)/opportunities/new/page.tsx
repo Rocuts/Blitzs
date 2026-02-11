@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent, Button, Input, Textarea, Select, useToast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { investmentApi, documentService } from "@/services";
-import { useAuth } from "@/components/providers/AuthProvider";
 import type { DocumentType } from "@/types/database";
 
 // ─── Asset Types ────────────────────────────────────────────────────────────────
@@ -428,7 +427,6 @@ function buildDocumentSlots(assetType: AssetType): DocumentSlotState[] {
 
 export default function NewOpportunityPage() {
   const router = useRouter();
-  const { profile } = useAuth();
   const { success, error: showError, warning } = useToast();
   const t = useTranslations("opportunities");
 
@@ -493,14 +491,13 @@ export default function NewOpportunityPage() {
       return;
     }
 
-    setDocumentSlots((prev) =>
-      prev.map((slot, i) => (i === slotIndex ? { ...slot, file, uploaded: true } : slot))
-    );
-
-    const slotLabel = documentSlots[slotIndex]?.label;
-    if (slotLabel) {
-      setCompletedDocs((prev) => new Set([...prev, slotLabel]));
-    }
+    setDocumentSlots((prev) => {
+      const slotLabel = prev[slotIndex]?.label;
+      if (slotLabel) {
+        setCompletedDocs((prevDocs) => new Set([...prevDocs, slotLabel]));
+      }
+      return prev.map((slot, i) => (i === slotIndex ? { ...slot, file, uploaded: true } : slot));
+    });
   };
 
   // ── Save & Submit ───────────────────────────────────────────
