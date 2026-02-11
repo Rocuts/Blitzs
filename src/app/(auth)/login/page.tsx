@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -21,6 +21,7 @@ export default function LoginPage() {
   const tRoles = useTranslations("roles");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formData, setFormData] = useState({
     email: "",
@@ -77,6 +78,10 @@ export default function LoginPage() {
       return;
     }
 
+    // Synchronous guard to prevent duplicate submissions (state updates are async)
+    if (submittingRef.current) return;
+
+    submittingRef.current = true;
     setIsSubmitting(true);
     info(t("signingIn"));
 
@@ -95,6 +100,7 @@ export default function LoginPage() {
     } catch {
       showError(t("signInFailed"), t("unexpectedError"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
