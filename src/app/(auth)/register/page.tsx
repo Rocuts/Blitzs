@@ -38,6 +38,7 @@ export default function RegisterPage() {
   const tCommon = useTranslations("common");
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -197,8 +198,12 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Synchronous guard to prevent duplicate submissions (state updates are async)
+    if (submittingRef.current) return;
+
     if (!validateStep2()) return;
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     info(t("creatingAccount"));
 
@@ -226,6 +231,7 @@ export default function RegisterPage() {
     } catch {
       showError(t("registrationFailed"), tAuth("unexpectedError"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

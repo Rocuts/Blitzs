@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Initialize Supabase client once
   const [supabase] = useState(() => createClient());
+  const signUpInFlight = useRef(false);
 
   const fetchProfile = useCallback(
     async (userId: string) => {
@@ -177,15 +179,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       organization?: string;
     }
   ) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: metadata,
-        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
-      },
-    });
-    return { error };
+    // Prevent concurrent signup requests (guards against 429 rate-limit errors)
+    if (signUpInFlight.current) {
+      return { error: new Error("Sign up already in progress") };
+    }
+    signUpInFlight.current = true;
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: metadata,
+          emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+        },
+      });
+      return { error };
+    } finally {
+      signUpInFlight.current = false;
+    }
   };
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null; profile?: Profile | null }> => {
