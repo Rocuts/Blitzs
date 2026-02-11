@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Initialize Supabase client once
   const [supabase] = useState(() => createClient());
+  const signUpInFlight = useRef(false);
 
   const fetchProfile = useCallback(
     async (userId: string) => {
@@ -177,15 +179,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       organization?: string;
     }
   ) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: metadata,
-        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
-      },
-    });
-    return { error };
+    // Prevent concurrent signup requests (guards against 429 rate-limit errors)
+    if (signUpInFlight.current) {
+      return { error: new Error("Sign up already in progress") };
+    }
+    signUpInFlight.current = true;
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: metadata,
+          emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+        },
+      });
+      return { error };
+    } finally {
+      signUpInFlight.current = false;
+    }
   };
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null; profile?: Profile | null }> => {
@@ -231,10 +242,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: null, profile: mockProfile };
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    let { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+
+    // If email is not confirmed, auto-confirm via server-side admin API and retry
+    if (error) {
+      const msg = error.message?.toLowerCase() || "";
+      if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
+        try {
+          const res = await fetch("/api/auth/confirm-user", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+          if (res.ok) {
+            // Retry login after auto-confirming
+            const retry = await supabase.auth.signInWithPassword({ email, password });
+            data = retry.data;
+            error = retry.error;
+          }
+        } catch {
+          // If auto-confirm fails, fall through with the original error
+        }
+      }
+    }
 
     // After successful login, immediately fetch profile so it's available for redirect
     if (!error && data.user) {

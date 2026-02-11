@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -16,11 +16,12 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, profile } = useAuth();
-  const { success, error: showError, info, warning } = useToast();
+  const { success, error: showError, info } = useToast();
   const t = useTranslations("auth");
   const tRoles = useTranslations("roles");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formData, setFormData] = useState({
     email: "",
@@ -77,6 +78,10 @@ export default function LoginPage() {
       return;
     }
 
+    // Synchronous guard to prevent duplicate submissions (state updates are async)
+    if (submittingRef.current) return;
+
+    submittingRef.current = true;
     setIsSubmitting(true);
     info(t("signingIn"));
 
@@ -84,15 +89,8 @@ export default function LoginPage() {
       const { error, profile: freshProfile } = await signIn(formData.email, formData.password);
 
       if (error) {
-        // Handle specific Supabase error for unconfirmed email
-        const msg = error.message?.toLowerCase() || "";
-        if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
-          warning(t("emailNotConfirmed"), t("pleaseCheckEmailFirst"));
-          setErrors({ email: [t("emailNotConfirmed")] });
-        } else {
-          showError(t("signInFailed"), t("invalidCredentials"));
-          setErrors({ password: [t("invalidCredentials")] });
-        }
+        showError(t("signInFailed"), t("invalidCredentials"));
+        setErrors({ password: [t("invalidCredentials")] });
       } else {
         success(t("welcomeBack"), t("welcomeBackMsg"));
         // Use freshly fetched profile role to avoid stale closure issue
@@ -102,6 +100,7 @@ export default function LoginPage() {
     } catch {
       showError(t("signInFailed"), t("unexpectedError"));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
