@@ -12,6 +12,21 @@ import type {
   AssetClass,
 } from "@/types/database";
 
+// Map form asset types to valid DB asset_class values
+const ASSET_TYPE_TO_CLASS: Record<string, AssetClass> = {
+  startup: "venture_capital" as AssetClass,
+  industrial: "infrastructure" as AssetClass,
+  real_estate: "real_estate" as AssetClass,
+  mercado_capitales: "private_equity" as AssetClass,
+  otro: "tech" as AssetClass,
+};
+
+function mapAssetClass(sector: string | undefined): AssetClass {
+  if (!sector) return "tech" as AssetClass;
+  const key = sector.toLowerCase().replace(/\s+/g, "_");
+  return ASSET_TYPE_TO_CLASS[key] || (key as AssetClass);
+}
+
 // Algorithmic scoring (no real AI)
 function generateAlgorithmicScore(data: Partial<InvestmentOpportunityFormData>) {
   const financialViability = 70 + Math.floor(Math.random() * 25);
@@ -68,8 +83,7 @@ export const investmentService = {
       };
     }
 
-    const assetClass = (data.sector?.toLowerCase().replace(/\s+/g, "_") ||
-      "tech") as AssetClass;
+    const assetClass = mapAssetClass(data.sector);
 
     const insertData = {
       name: data.name,
@@ -129,8 +143,7 @@ export const investmentService = {
     }
 
     // For drafts, we'll create a minimal investment record
-    const assetClass = (data.sector?.toLowerCase().replace(/\s+/g, "_") ||
-      "tech") as AssetClass;
+    const assetClass = mapAssetClass(data.sector);
 
     const draftData = {
       name: data.name || "Untitled Draft",
