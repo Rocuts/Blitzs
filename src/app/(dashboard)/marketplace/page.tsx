@@ -41,7 +41,7 @@ const mockOpportunities: MarketplaceOpportunity[] = [
   },
   {
     id: "mock_2",
-    name: "Real Estate con Innovación Modular",
+    name: "Modular Innovation Real Estate",
     sector: "Real Estate",
     asset_class: "real_estate",
     target_amount: 20000000,

@@ -47,7 +47,7 @@ const mockDemoAssets: DemoAsset[] = [
   },
   {
     id: "mock_2",
-    name: "Real Estate con Innovación Modular",
+    name: "Modular Innovation Real Estate",
     capital: 20000000,
     modality: "Direct",
     profitability: 40,

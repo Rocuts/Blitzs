@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui";
 
@@ -98,22 +99,24 @@ export function TokenizationReadinessCard({
   description,
   className,
 }: TokenizationReadinessCardProps) {
+  const t = useTranslations("components");
+
   const statusConfig = {
-    high: { label: "High", color: "text-success", bg: "bg-success/10" },
-    medium: { label: "Medium", color: "text-warning", bg: "bg-warning/10" },
-    low: { label: "Low", color: "text-danger", bg: "bg-danger/10" },
+    high: { label: t("riskHigh"), color: "text-success", bg: "bg-success/10" },
+    medium: { label: t("riskModerate"), color: "text-warning", bg: "bg-warning/10" },
+    low: { label: t("riskLow"), color: "text-danger", bg: "bg-danger/10" },
   };
 
-  const { label, color, bg } = statusConfig[status];
+  const { label, color } = statusConfig[status];
 
   return (
     <Card className={cn("bg-background-secondary", className)}>
-      <p className="text-sm text-foreground-secondary mb-1">Tokenization Readiness</p>
+      <p className="text-sm text-foreground-secondary mb-1">{t("tokenizationReadiness")}</p>
       <div className="flex items-baseline gap-2 mb-2">
         <span className={cn("text-2xl font-display font-bold", color)}>{label}</span>
       </div>
       <p className="text-sm text-foreground-muted">
-        Fully compliant with <span className="font-medium text-foreground">{standard}</span> standards for security tokens
+        {t("fullyCompliantWith", { standard })}
       </p>
       {description && (
         <p className="text-xs text-foreground-muted mt-2">{description}</p>
@@ -136,18 +139,20 @@ export function ProjectedCAGRCard({
   signal,
   className,
 }: ProjectedCAGRCardProps) {
+  const t = useTranslations("components");
+
   const signalConfig = {
-    strong_buy: { label: "Strong Buy Signal", color: "text-success" },
-    buy: { label: "Buy Signal", color: "text-success" },
-    hold: { label: "Hold Signal", color: "text-warning" },
-    sell: { label: "Sell Signal", color: "text-danger" },
+    strong_buy: { label: t("strongBuySignal"), color: "text-success" },
+    buy: { label: t("buySignal"), color: "text-success" },
+    hold: { label: t("holdSignal"), color: "text-warning" },
+    sell: { label: t("sellSignal"), color: "text-danger" },
   };
 
   const { label, color } = signalConfig[signal];
 
   return (
     <Card className={cn("bg-background-secondary", className)}>
-      <p className="text-sm text-foreground-secondary mb-1">Projected CAGR ({years}Y)</p>
+      <p className="text-sm text-foreground-secondary mb-1">{t("projectedCagr", { years })}</p>
       <div className="flex items-baseline gap-2 mb-2">
         <span className="text-2xl font-display font-bold text-foreground">{value}%</span>
       </div>

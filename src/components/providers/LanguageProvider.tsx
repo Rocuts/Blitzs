@@ -8,7 +8,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, type IntlError } from "next-intl";
 
 // Import translations
 import enMessages from "@/locales/en.json";
@@ -65,17 +65,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [locale, isInitialized]);
 
-  // Don't render until we've checked localStorage to prevent hydration mismatch
-  if (!isInitialized) {
-    return null;
-  }
+  // Handle missing translation keys gracefully
+  const onError = useCallback((error: IntlError) => {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[next-intl]", error.message);
+    }
+  }, []);
 
+  // Render immediately with default "en" locale to avoid blank flash,
+  // then update to saved locale once localStorage is read
   return (
     <LanguageContext.Provider value={{ locale, setLocale, toggleLocale }}>
       <NextIntlClientProvider
         locale={locale}
         messages={messages[locale]}
         timeZone="America/New_York"
+        onError={onError}
       >
         {children}
       </NextIntlClientProvider>

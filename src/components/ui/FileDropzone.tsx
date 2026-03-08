@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface FileDropzoneProps {
@@ -21,9 +22,12 @@ export function FileDropzone({
   maxFiles = 10,
   disabled = false,
   className,
-  label = "Drag & drop files here, or click to browse",
-  description = "PDF, DOC, DOCX, XLS, XLSX up to 25MB",
+  label,
+  description,
 }: FileDropzoneProps) {
+  const t = useTranslations("components");
+  const resolvedLabel = label || t("dragDropLabel");
+  const resolvedDescription = description || t("dragDropDesc");
   const [isDragActive, setIsDragActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,7 +39,7 @@ export function FileDropzone({
       const fileArray = Array.from(files);
 
       if (fileArray.length > maxFiles) {
-        errors.push(`Maximum ${maxFiles} files allowed`);
+        errors.push(t("maxFilesAllowed", { count: maxFiles }));
         return { valid: [], errors };
       }
 
@@ -47,12 +51,12 @@ export function FileDropzone({
         const ext = "." + file.name.split(".").pop()?.toLowerCase();
 
         if (!acceptedTypes.includes(ext) && !acceptedTypes.includes(file.type)) {
-          errors.push(`${file.name}: Invalid file type`);
+          errors.push(t("invalidFileType", { name: file.name }));
           continue;
         }
 
         if (file.size > maxSize) {
-          errors.push(`${file.name}: File too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`);
+          errors.push(t("fileTooLarge", { name: file.name, size: Math.round(maxSize / 1024 / 1024) }));
           continue;
         }
 
@@ -153,7 +157,7 @@ export function FileDropzone({
         onDragOver={handleDrag}
         onDrop={handleDrop}
         aria-disabled={disabled}
-        aria-label={label}
+        aria-label={resolvedLabel}
         className={cn(
           "w-full border-2 border-dashed rounded-lg p-8 text-center transition-all cursor-pointer",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -186,10 +190,10 @@ export function FileDropzone({
         </span>
 
         <p className={cn("text-foreground mb-1", isDragActive && "text-accent")}>
-          {isDragActive ? "Drop files here" : label}
+          {isDragActive ? t("dropFilesHere") : resolvedLabel}
         </p>
 
-        <p className="text-sm text-foreground-muted">{description}</p>
+        <p className="text-sm text-foreground-muted">{resolvedDescription}</p>
       </div>
 
       {error && (

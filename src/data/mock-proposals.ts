@@ -15,7 +15,7 @@ export const mockProposalQueue: ProposalQueueItem[] = [
   },
   {
     id: "mock_2",
-    name: "Real Estate con Innovación Modular",
+    name: "Modular Innovation Real Estate",
     sector: "Real Estate",
     stage: "Direct",
     score: 94,

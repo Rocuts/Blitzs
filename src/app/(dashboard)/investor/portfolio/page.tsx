@@ -14,18 +14,19 @@ import type { PortfolioAssetWithInvestment } from "@/types/database";
 import { createClient } from "@/lib/supabase/client";
 import type { PortfolioMetrics, PortfolioAllocation } from "@/services/portfolio";
 
-// Fallback mock data for empty portfolios
-const mockAllocations: PortfolioAllocation[] = [
-  { assetClass: "renewables", label: "Renewables", percentage: 40, value: 558000, color: "#22C55E" },
-  { assetClass: "tech", label: "Technology", percentage: 28, value: 390600, color: "#8B5CF6" },
-  { assetClass: "real_estate", label: "Real Estate", percentage: 32, value: 446400, color: "#10B981" },
-];
-
 export default function PortfolioPage() {
   const { profile } = useAuth();
   const t = useTranslations("portfolio");
   const tCommon = useTranslations("common");
   const tStatus = useTranslations("status");
+  const tAssetClasses = useTranslations("assetClasses");
+
+  // Fallback mock data for empty portfolios (inside component for translation access)
+  const mockAllocations: PortfolioAllocation[] = [
+    { assetClass: "renewables", label: tAssetClasses("renewables"), percentage: 40, value: 558000, color: "#22C55E" },
+    { assetClass: "tech", label: tAssetClasses("tech"), percentage: 28, value: 390600, color: "#8B5CF6" },
+    { assetClass: "real_estate", label: tAssetClasses("realEstate"), percentage: 32, value: 446400, color: "#10B981" },
+  ];
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState<PortfolioMetrics | null>(null);
   const [allocations, setAllocations] = useState<PortfolioAllocation[]>([]);

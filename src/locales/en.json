@@ -941,6 +941,27 @@
     "assetsManaged": "Assets Managed",
     "verifiedInvestors": "Verified Investors",
     "privacy": "Privacy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "preliminaryRiskAnalysis": "Preliminary Risk Analysis",
+    "riskLow": "Low",
+    "riskModerate": "Moderate",
+    "riskHigh": "High",
+    "riskLowAria": "Low risk",
+    "riskModerateAria": "Moderate risk",
+    "riskHighAria": "High risk",
+    "riskLevelAria": "Risk level: {level}",
+    "tokenizationReadiness": "Tokenization Readiness",
+    "fullyCompliantWith": "Fully compliant with {standard} standards for security tokens",
+    "projectedCagr": "Projected CAGR ({years}Y)",
+    "strongBuySignal": "Strong Buy Signal",
+    "buySignal": "Buy Signal",
+    "holdSignal": "Hold Signal",
+    "sellSignal": "Sell Signal",
+    "dropFilesHere": "Drop files here",
+    "dragDropLabel": "Drag & drop files here, or click to browse",
+    "dragDropDesc": "PDF, DOC, DOCX, XLS, XLSX up to 25MB",
+    "maxFilesAllowed": "Maximum {count} files allowed",
+    "invalidFileType": "{name}: Invalid file type",
+    "fileTooLarge": "{name}: File too large (max {size}MB)"
   }
 }
