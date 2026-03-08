@@ -313,8 +313,8 @@ export default function InvestorDashboardClient({
             title={t("activeAssets")}
             description={
               assets.length > 0
-                ? `${assets.length} investments in your portfolio`
-                : `${mockDemoAssets.length} demo investments`
+                ? tInvestor("investmentsInPortfolio", { count: assets.length })
+                : tInvestor("demoInvestments", { count: mockDemoAssets.length })
             }
             action={
               <Button variant="ghost" size="sm" icon="filter_list">
@@ -355,19 +355,19 @@ export default function InvestorDashboardClient({
                     </div>
                     <div className="flex items-center gap-8">
                       <div className="text-right">
-                        <p className="text-sm text-foreground-secondary">Capital</p>
+                        <p className="text-sm text-foreground-secondary">{tInvestor("capital")}</p>
                         <p className="font-semibold text-foreground">{formatCurrency(asset.capital)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-foreground-secondary">Profitability</p>
+                        <p className="text-sm text-foreground-secondary">{tInvestor("profitability")}</p>
                         <p className="font-semibold text-success">{asset.profitability}%</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-foreground-secondary">Impact</p>
+                        <p className="text-sm text-foreground-secondary">{tInvestor("impact")}</p>
                         <p className="font-semibold text-accent">{asset.impact}/100</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-foreground-secondary">Score</p>
+                        <p className="text-sm text-foreground-secondary">{tInvestor("score")}</p>
                         <div className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-warning text-[16px]">star</span>
                           <Badge variant="success" size="sm">{asset.score}</Badge>

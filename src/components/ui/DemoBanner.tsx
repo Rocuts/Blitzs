@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface DemoBannerProps {
@@ -13,6 +14,7 @@ export interface DemoBannerProps {
  * Use "banner" for page-level warnings about demo mode
  */
 export function DemoBanner({ variant = "banner", className }: DemoBannerProps) {
+  const t = useTranslations("components");
   if (variant === "inline") {
     return (
       <span
@@ -25,7 +27,7 @@ export function DemoBanner({ variant = "banner", className }: DemoBannerProps) {
         <span aria-hidden="true" className="material-symbols-outlined text-[12px]">
           science
         </span>
-        Demo
+        {t("demoBannerInline")}
       </span>
     );
   }
@@ -43,9 +45,9 @@ export function DemoBanner({ variant = "banner", className }: DemoBannerProps) {
         info
       </span>
       <div>
-        <p className="text-sm font-medium text-warning">Demo Mode</p>
+        <p className="text-sm font-medium text-warning">{t("demoBannerTitle")}</p>
         <p className="text-xs text-foreground-secondary">
-          Blockchain data and transactions shown are simulated for demonstration purposes.
+          {t("demoBannerDesc")}
         </p>
       </div>
     </div>

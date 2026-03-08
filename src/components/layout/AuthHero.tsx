@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui";
 
 interface AuthHeroProps {
@@ -8,9 +9,13 @@ interface AuthHeroProps {
 }
 
 export function AuthHero({
-  title = "Redefine Your Capital Investment Journey",
-  subtitle = "AI-powered blockchain investment platform for investors",
+  title,
+  subtitle,
 }: AuthHeroProps) {
+  const t = useTranslations("components");
+  const resolvedTitle = title || t("heroDefaultTitle");
+  const resolvedSubtitle = subtitle || t("heroDefaultSubtitle");
+
   return (
     <div className="relative hidden lg:flex lg:w-1/2 xl:w-[55%] flex-col justify-between p-12 bg-gradient-to-br from-background via-background-secondary to-background overflow-hidden">
       {/* Logo */}
@@ -28,15 +33,15 @@ export function AuthHero({
       {/* Main Content */}
       <div className="relative z-10 max-w-lg">
         <Badge variant="info" icon="verified" className="mb-6">
-          Blockchain Secured
+          {t("blockchainSecured")}
         </Badge>
 
         <h1 className="text-4xl xl:text-5xl font-display font-bold text-foreground leading-tight mb-6">
-          {title}
+          {resolvedTitle}
         </h1>
 
         <p className="text-lg text-foreground-secondary mb-8">
-          {subtitle}
+          {resolvedSubtitle}
         </p>
 
         {/* Stats */}
@@ -45,13 +50,13 @@ export function AuthHero({
             <p className="text-3xl font-display font-bold text-foreground">
               $4.2B+
             </p>
-            <p className="text-sm text-foreground-muted">Assets Managed</p>
+            <p className="text-sm text-foreground-muted">{t("assetsManaged")}</p>
           </div>
           <div>
             <p className="text-3xl font-display font-bold text-foreground">
               12K+
             </p>
-            <p className="text-sm text-foreground-muted">Verified Investors</p>
+            <p className="text-sm text-foreground-muted">{t("verifiedInvestors")}</p>
           </div>
         </div>
       </div>
@@ -125,8 +130,8 @@ export function AuthHero({
       {/* Footer */}
       <div className="flex items-center gap-6 text-sm text-foreground-muted z-10">
         <span>© 2026 BLITZS</span>
-        <a href="#" className="hover:text-foreground transition-colors">Privacy</a>
-        <a href="#" className="hover:text-foreground transition-colors">Terms</a>
+        <a href="#" className="hover:text-foreground transition-colors">{t("privacy")}</a>
+        <a href="#" className="hover:text-foreground transition-colors">{t("terms")}</a>
       </div>
     </div>
   );
