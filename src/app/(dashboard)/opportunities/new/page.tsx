@@ -568,7 +568,7 @@ export default function NewOpportunityPage() {
       }
 
       success(t("evaluationInitiated"), t("evaluationInitiatedDesc"));
-      router.push("/manager");
+      router.push("/traceability");
     } catch {
       showError(t("submissionError"), t("submissionErrorDesc"));
     } finally {
