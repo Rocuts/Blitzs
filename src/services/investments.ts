@@ -317,7 +317,7 @@ export const investmentService = {
     data: Partial<InvestmentOpportunityFormData> & { documents?: string[] }
   ): Promise<ApiResponse<{ id: string; proposalId: string }>> {
     // Validate required fields
-    if (!data.name || !data.sector || !data.region) {
+    if (!data.name || !data.sector) {
       return {
         success: false,
         error: {

@@ -563,12 +563,21 @@ export default function NewOpportunityPage() {
         .filter((slot) => slot.file)
         .map((slot) => ({ file: slot.file!, type: slot.type }));
 
+      let documentsUploadFailed = false;
       if (filesToUpload.length > 0) {
-        await documentService.uploadMultiple(investmentId, filesToUpload);
+        try {
+          await documentService.uploadMultiple(investmentId, filesToUpload);
+        } catch {
+          documentsUploadFailed = true;
+        }
       }
 
-      success(t("evaluationInitiated"), t("evaluationInitiatedDesc"));
-      router.push("/manager");
+      if (documentsUploadFailed) {
+        warning(t("documentsPartialTitle"), t("documentsPartialDesc"));
+      } else {
+        success(t("evaluationInitiated"), t("evaluationInitiatedDesc"));
+      }
+      router.push(`/traceability?highlight=${investmentId}`);
     } catch {
       showError(t("submissionError"), t("submissionErrorDesc"));
     } finally {
