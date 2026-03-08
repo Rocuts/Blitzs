@@ -10,25 +10,9 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getSiteUrl } from "@/lib/utils";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Profile } from "@/types/database";
-
-/**
- * Get the site URL for auth redirects.
- * Priority: NEXT_PUBLIC_SITE_URL > Vercel auto-detected URL > window.location.origin > localhost
- */
-const getSiteUrl = (): string => {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL;
-  }
-  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
-    return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
-  }
-  if (typeof window !== "undefined") {
-    return window.location.origin;
-  }
-  return "http://localhost:3000";
-};
 
 interface AuthContextType {
   user: User | null;
@@ -247,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
 
-    // If email is not confirmed, auto-confirm via server-side admin API and retry
+    // If email is not confirmed, attempt auto-confirm (development only) or show clear error
     if (error) {
       const msg = error.message?.toLowerCase() || "";
       if (msg.includes("email not confirmed") || msg.includes("not confirmed")) {
@@ -258,13 +242,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             body: JSON.stringify({ email, password }),
           });
           if (res.ok) {
-            // Retry login after auto-confirming
+            // Retry login after auto-confirming (only succeeds in development)
             const retry = await supabase.auth.signInWithPassword({ email, password });
             data = retry.data;
             error = retry.error;
+          } else {
+            // Auto-confirm blocked (production) — return a user-friendly error
+            return {
+              error: new Error(
+                "Please confirm your email before signing in. Check your inbox for a confirmation link."
+              ),
+            };
           }
         } catch {
-          // If auto-confirm fails, fall through with the original error
+          // If auto-confirm fails, return the email confirmation error
+          return {
+            error: new Error(
+              "Please confirm your email before signing in. Check your inbox for a confirmation link."
+            ),
+          };
         }
       }
     }

@@ -193,3 +193,20 @@ export function safeParseNumber(value: string, defaultValue: number = 0): number
   const parsed = Number(value);
   return Number.isNaN(parsed) ? defaultValue : parsed;
 }
+
+/**
+ * Get the site URL for auth redirects.
+ * Priority: NEXT_PUBLIC_SITE_URL > Vercel auto-detected URL > window.location.origin > localhost
+ */
+export function getSiteUrl(): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL;
+  }
+  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
+    return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
+  }
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  return "http://localhost:3000";
+}
