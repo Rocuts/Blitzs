@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui";
 import type { AIInsight } from "@/types";
@@ -30,10 +31,12 @@ export function AIInsightSidebar({
     }
   };
 
+  const t = useTranslations("components");
+
   return (
     <aside
       className={cn("space-y-4", className)}
-      aria-label="AI Insights"
+      aria-label={t("aiInsights")}
       aria-live="polite"
       aria-atomic="false"
     >
@@ -41,7 +44,7 @@ export function AIInsightSidebar({
         <span className="material-symbols-outlined text-accent icon-md" aria-hidden="true">
           auto_awesome
         </span>
-        <h3 className="text-sm font-semibold text-foreground">AI Insights</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("aiInsights")}</h3>
       </div>
 
       {matchPercentage !== undefined && (
@@ -54,9 +57,7 @@ export function AIInsightSidebar({
             </div>
             <div className="flex-1">
               <p className="text-sm text-foreground">
-                Based on initial inputs, this asset matches{" "}
-                <span className="font-bold text-accent">{matchPercentage}%</span>{" "}
-                of your portfolio strategy.
+                {t("aiMatchMessage", { percentage: matchPercentage })}
               </p>
             </div>
           </div>
@@ -95,7 +96,7 @@ export function AIInsightSidebar({
 
       <div className="pt-4 border-t border-border-light">
         <p className="text-xs text-foreground-muted text-center">
-          Powered by BLITZS AI
+          {t("poweredByAi")}
         </p>
       </div>
     </aside>

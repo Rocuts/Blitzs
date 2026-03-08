@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui";
 
@@ -91,17 +92,18 @@ interface ReputationCardProps {
 }
 
 export function ReputationCard({ level, title, percentile, className }: ReputationCardProps) {
+  const t = useTranslations("components");
   return (
     <Card className={cn("bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-amber-500/20", className)}>
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <p className="text-sm text-foreground-secondary mb-1">Reputation Score</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t("reputationScore")}</p>
           <p className="text-2xl font-display font-bold text-foreground">
-            Level {level}
+            {t("level")} {level}
           </p>
           <div className="flex items-center gap-2 mt-2">
             <span className="text-sm font-medium text-amber-400">{title}</span>
-            <span className="text-sm text-foreground-muted">• Top {percentile}%</span>
+            <span className="text-sm text-foreground-muted">• {t("top")} {percentile}%</span>
           </div>
         </div>
         <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
@@ -121,18 +123,19 @@ interface ImpactCardProps {
 }
 
 export function ImpactCard({ value, unit, verified = false, className }: ImpactCardProps) {
+  const t = useTranslations("components");
   return (
     <Card className={cn("bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border-emerald-500/20", className)}>
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <p className="text-sm text-foreground-secondary mb-1">Total Impact Generated</p>
+          <p className="text-sm text-foreground-secondary mb-1">{t("totalImpact")}</p>
           <p className="text-2xl font-display font-bold text-foreground">
             {value} {unit}
           </p>
           {verified && (
             <div className="flex items-center gap-1 mt-2">
               <span className="material-symbols-outlined text-success text-[16px]">verified</span>
-              <span className="text-sm text-success">Verified offset</span>
+              <span className="text-sm text-success">{t("verifiedOffset")}</span>
             </div>
           )}
         </div>

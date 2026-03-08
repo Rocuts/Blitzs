@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-display";
@@ -13,15 +14,19 @@ import type { PortfolioAssetWithInvestment } from "@/types/database";
 import { createClient } from "@/lib/supabase/client";
 import type { PortfolioMetrics, PortfolioAllocation } from "@/services/portfolio";
 
-// Fallback mock data for empty portfolios
-const mockAllocations: PortfolioAllocation[] = [
-  { assetClass: "renewables", label: "Renewables", percentage: 40, value: 558000, color: "#22C55E" },
-  { assetClass: "tech", label: "Technology", percentage: 28, value: 390600, color: "#8B5CF6" },
-  { assetClass: "real_estate", label: "Real Estate", percentage: 32, value: 446400, color: "#10B981" },
-];
-
 export default function PortfolioPage() {
   const { profile } = useAuth();
+  const t = useTranslations("portfolio");
+  const tCommon = useTranslations("common");
+  const tStatus = useTranslations("status");
+  const tAssetClasses = useTranslations("assetClasses");
+
+  // Fallback mock data for empty portfolios (inside component for translation access)
+  const mockAllocations: PortfolioAllocation[] = [
+    { assetClass: "renewables", label: tAssetClasses("renewables"), percentage: 40, value: 558000, color: "#22C55E" },
+    { assetClass: "tech", label: tAssetClasses("tech"), percentage: 28, value: 390600, color: "#8B5CF6" },
+    { assetClass: "real_estate", label: tAssetClasses("realEstate"), percentage: 32, value: 446400, color: "#10B981" },
+  ];
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState<PortfolioMetrics | null>(null);
   const [allocations, setAllocations] = useState<PortfolioAllocation[]>([]);
@@ -70,7 +75,7 @@ export default function PortfolioPage() {
   const assetColumns: Column<PortfolioAssetWithInvestment>[] = [
     {
       key: "investment.name",
-      header: "Asset Name",
+      header: t("assetName"),
       render: (_value, row) => (
         <span className="font-medium text-foreground">
           {row.investment?.name || "-"}
@@ -79,7 +84,7 @@ export default function PortfolioPage() {
     },
     {
       key: "token_id",
-      header: "Token ID",
+      header: t("tokenId"),
       render: (value) => (
         <code className="text-xs text-foreground-muted font-mono bg-background-tertiary px-2 py-1 rounded">
           {typeof value === "string" ? value : "N/A"}
@@ -88,12 +93,12 @@ export default function PortfolioPage() {
     },
     {
       key: "invested_amount",
-      header: "Capital Invested",
+      header: t("capitalInvested"),
       render: (value) => formatCurrency(typeof value === "number" ? value : 0),
     },
     {
       key: "current_value",
-      header: "Current Value",
+      header: t("currentValue"),
       render: (value) => (
         <span className="font-medium">
           {formatCurrency(typeof value === "number" ? value : 0)}
@@ -102,7 +107,7 @@ export default function PortfolioPage() {
     },
     {
       key: "return_percentage",
-      header: "ROI",
+      header: t("roi"),
       render: (value) => {
         const numValue = typeof value === "number" ? value : 0;
         return (
@@ -114,10 +119,10 @@ export default function PortfolioPage() {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("status"),
       render: (value) => (
         <Badge variant={value === "active" ? "success" : "default"} size="sm">
-          {typeof value === "string" ? value : "active"}
+          {value === "active" ? tStatus("active") : (typeof value === "string" ? value : tStatus("active"))}
         </Badge>
       ),
     },
@@ -131,11 +136,11 @@ export default function PortfolioPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header title="My Portfolio" userName={userName} notificationCount={0} />
+        <Header title={t("title")} userName={userName} notificationCount={0} />
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-accent"></div>
-            <p className="text-foreground-secondary">Loading portfolio...</p>
+            <p className="text-foreground-secondary">{t("loading")}</p>
           </div>
         </div>
       </div>
@@ -145,16 +150,16 @@ export default function PortfolioPage() {
   return (
     <div className="min-h-screen">
       <Header
-        title="My Portfolio"
+        title={t("title")}
         userName={userName}
         notificationCount={3}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" icon="download">
-              Export
+              {t("export")}
             </Button>
             <Link href="/marketplace">
-              <Button icon="add">Add Investment</Button>
+              <Button icon="add">{t("addInvestment")}</Button>
             </Link>
           </div>
         }
@@ -169,14 +174,14 @@ export default function PortfolioPage() {
                 auto_awesome
               </span>
               <div className="flex-1">
-                <p className="text-sm font-medium text-accent">Demo Mode</p>
+                <p className="text-sm font-medium text-accent">{t("demoMode")}</p>
                 <p className="text-xs text-foreground-secondary mt-1">
-                  Allocation chart displays sample data. Your actual holdings will appear here once you make investments.
+                  {t("demoModeDesc")}
                 </p>
               </div>
               <Link href="/marketplace">
                 <Button size="sm" variant="secondary">
-                  Browse Opportunities
+                  {t("browseOpportunities")}
                 </Button>
               </Link>
             </div>
@@ -186,19 +191,19 @@ export default function PortfolioPage() {
         {/* Portfolio Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card padding="lg">
-            <p className="text-sm text-foreground-secondary">Total Invested</p>
+            <p className="text-sm text-foreground-secondary">{t("totalInvested")}</p>
             <p className="text-2xl font-bold text-foreground mt-1">
               {formatCurrency(totalInvested)}
             </p>
           </Card>
           <Card padding="lg">
-            <p className="text-sm text-foreground-secondary">Current Value</p>
+            <p className="text-sm text-foreground-secondary">{t("currentValue")}</p>
             <p className={`text-2xl font-bold mt-1 ${totalValue >= totalInvested ? "text-success" : "text-danger"}`}>
               {formatCurrency(totalValue)}
             </p>
           </Card>
           <Card padding="lg">
-            <p className="text-sm text-foreground-secondary">Total Return</p>
+            <p className="text-sm text-foreground-secondary">{t("totalReturn")}</p>
             <p className={`text-2xl font-bold mt-1 ${returnPercentage >= 0 ? "text-success" : "text-danger"}`}>
               {returnPercentage >= 0 ? "+" : ""}{formatPercentage(returnPercentage)}
             </p>
@@ -208,7 +213,7 @@ export default function PortfolioPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Allocation Chart */}
           <Card padding="lg">
-            <CardHeader title="Portfolio Allocation" />
+            <CardHeader title={t("portfolioAllocation")} />
             <AllocationChart
               data={allocations.map((a) => ({
                 name: a.label,
@@ -224,16 +229,16 @@ export default function PortfolioPage() {
           {/* Holdings Table */}
           <Card padding="lg" className="lg:col-span-2">
             <CardHeader
-              title="Holdings"
+              title={t("holdings")}
               description={
                 assets.length > 0
-                  ? `${assets.length} active investments`
-                  : "No holdings yet"
+                  ? t("activeInvestments", { count: assets.length })
+                  : t("noHoldingsYet")
               }
               action={
                 assets.length > 0 ? (
                   <Button variant="ghost" size="sm" icon="filter_list">
-                    Filter
+                    {tCommon("filter")}
                   </Button>
                 ) : undefined
               }
@@ -251,11 +256,11 @@ export default function PortfolioPage() {
                   account_balance_wallet
                 </span>
                 <p className="text-foreground-secondary mb-4">
-                  No holdings yet. Start building your portfolio today.
+                  {t("noHoldingsMessage")}
                 </p>
                 <Link href="/marketplace">
                   <Button icon="search">
-                    Browse Opportunities
+                    {t("browseOpportunities")}
                   </Button>
                 </Link>
               </div>

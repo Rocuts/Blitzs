@@ -109,7 +109,7 @@ const mockInvestmentDetails: Record<string, InvestmentDetail> = {
   },
   mock_2: {
     id: "mock_2",
-    name: "Real Estate con Innovación Modular",
+    name: "Modular Innovation Real Estate",
     description: "Modular construction real estate development",
     sector: "Real Estate",
     asset_class: "real_estate",
@@ -130,7 +130,7 @@ const mockInvestmentDetails: Record<string, InvestmentDetail> = {
     carbon_offsets: 12000,
     esg_score: 90,
     esg_certified: true,
-    overview: "Real Estate con Innovación Modular is pioneering sustainable housing through modular construction techniques. Our projects reduce construction time by 60% and waste by 80% compared to traditional methods. Currently developing 5 major residential complexes across Latin America.",
+    overview: "Modular Innovation Real Estate is pioneering sustainable housing through modular construction techniques. Our projects reduce construction time by 60% and waste by 80% compared to traditional methods. Currently developing 5 major residential complexes across Latin America.",
     lifecycle_phases: [
       { id: "1", title: "Phase 3: Unit Sales", date: "Nov 2024", block_number: "#192001", description: "Pre-sales commenced for Phase 1 units.", status: "in_progress" },
       { id: "2", title: "Phase 2: Construction", date: "Jun 2024", block_number: "#175022", description: "Modular assembly 75% complete.", status: "completed" },

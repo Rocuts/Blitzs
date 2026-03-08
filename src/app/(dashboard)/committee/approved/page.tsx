@@ -27,7 +27,7 @@ const approvedInvestments: ApprovedInvestment[] = [
   },
   {
     id: "mock_2",
-    name: "Real Estate con Innovación Modular",
+    name: "Modular Innovation Real Estate",
     tokenId: "ST-2026-002",
     capital: 20000000,
     score: 94,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Header } from "@/components/layout";
 import { Card, CardHeader, Button, Badge } from "@/components/ui";
 import { MetricCard } from "@/components/data-display";
@@ -16,6 +17,8 @@ const mockManagedFunds = [
 
 export default function ManagerDashboard() {
   const { profile } = useAuth();
+  const t = useTranslations("manager");
+  const tCommon = useTranslations("common");
   const totalAUM = mockManagedFunds.reduce((sum, fund) => sum + fund.aum, 0);
   const totalInvestors = mockManagedFunds.reduce((sum, fund) => sum + fund.investors, 0);
 
@@ -24,15 +27,15 @@ export default function ManagerDashboard() {
   return (
     <div className="min-h-screen">
       <Header
-        title="Asset Manager Dashboard"
+        title={t("title")}
         userName={userName}
         notificationCount={5}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" icon="download">
-              Reports
+              {t("reports")}
             </Button>
-            <Button icon="add">New Fund</Button>
+            <Button icon="add">{t("newFund")}</Button>
           </div>
         }
       />
@@ -41,30 +44,30 @@ export default function ManagerDashboard() {
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="Total AUM"
+            title={t("totalAum")}
             value={formatCurrency(totalAUM)}
-            change={{ value: 12.5, label: "vs last quarter" }}
+            change={{ value: 12.5, label: t("vsLastQuarter") }}
             trend="up"
             icon="account_balance"
           />
           <MetricCard
-            title="Active Investors"
+            title={t("activeInvestors")}
             value={totalInvestors.toString()}
-            change={{ value: 8, label: "new this month" }}
+            change={{ value: 8, label: t("newThisMonth") }}
             trend="up"
             icon="group"
           />
           <MetricCard
-            title="Managed Funds"
+            title={t("managedFunds")}
             value={mockManagedFunds.length.toString()}
-            change={{ value: 1, label: "pending launch" }}
+            change={{ value: 1, label: t("pendingLaunch") }}
             trend="neutral"
             icon="folder_special"
           />
           <MetricCard
-            title="Avg Performance"
+            title={t("avgPerformance")}
             value="18.5%"
-            change={{ value: 3.2, label: "vs benchmark" }}
+            change={{ value: 3.2, label: t("vsBenchmark") }}
             trend="up"
             icon="trending_up"
             variant="success"
@@ -74,10 +77,10 @@ export default function ManagerDashboard() {
         {/* Performance Chart */}
         <Card padding="lg">
           <CardHeader
-            title="Portfolio Performance"
+            title={t("portfolioPerformance")}
             action={
               <Button variant="ghost" size="sm" icon="open_in_new">
-                Full Report
+                {t("fullReport")}
               </Button>
             }
           />
@@ -94,11 +97,11 @@ export default function ManagerDashboard() {
         {/* Managed Funds */}
         <Card padding="lg">
           <CardHeader
-            title="Managed Funds"
-            description="Overview of all funds under management"
+            title={t("managedFunds")}
+            description={t("fundsOverview")}
             action={
               <Button variant="ghost" size="sm" icon="filter_list">
-                Filter
+                {tCommon("filter")}
               </Button>
             }
           />
@@ -111,15 +114,15 @@ export default function ManagerDashboard() {
                 <div>
                   <h4 className="font-medium text-foreground">{fund.name}</h4>
                   <p className="text-sm text-foreground-secondary">
-                    {fund.investors} investors
+                    {fund.investors} {t("investors")}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="font-medium text-foreground">{formatCurrency(fund.aum)}</p>
-                  <p className="text-sm text-success">+{fund.performance}% YTD</p>
+                  <p className="text-sm text-success">+{fund.performance}% {t("ytd")}</p>
                 </div>
                 <Badge variant="success" size="sm">
-                  Active
+                  {t("active")}
                 </Badge>
               </div>
             ))}

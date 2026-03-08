@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { RiskLevel, RiskFactor as AIRiskFactor } from "@/types";
 
@@ -20,30 +21,32 @@ export function RiskIndicator({
   showLabel = true,
   className,
 }: RiskIndicatorProps) {
+  const t = useTranslations("components");
+
   const config = {
     low: {
       color: "bg-success",
       textColor: "text-success",
       bgColor: "bg-success/10",
-      label: label || "Low",
+      label: label || t("riskLow"),
       icon: "check_circle",
-      ariaLabel: "Low risk",
+      ariaLabel: t("riskLowAria"),
     },
     moderate: {
       color: "bg-warning",
       textColor: "text-warning",
       bgColor: "bg-warning/10",
-      label: label || "Moderate",
+      label: label || t("riskModerate"),
       icon: "warning",
-      ariaLabel: "Moderate risk",
+      ariaLabel: t("riskModerateAria"),
     },
     high: {
       color: "bg-danger",
       textColor: "text-danger",
       bgColor: "bg-danger/10",
-      label: label || "High",
+      label: label || t("riskHigh"),
       icon: "error",
-      ariaLabel: "High risk",
+      ariaLabel: t("riskHighAria"),
     },
   };
 
@@ -80,7 +83,7 @@ export function RiskIndicator({
   }
 
   return (
-    <div className={cn("flex flex-col gap-1", className)} role="status" aria-label={`Risk level: ${displayLabel}`}>
+    <div className={cn("flex flex-col gap-1", className)} role="status" aria-label={t("riskLevelAria", { level: displayLabel })}>
       <div className={cn("inline-flex items-center gap-2 rounded-full", bgColor, padding, "w-fit")}>
         <span className={cn("material-symbols-outlined", text, textColor)} aria-hidden="true">
           {icon}
@@ -102,9 +105,17 @@ interface RiskSummaryProps {
 }
 
 export function RiskSummary({ factors, className }: RiskSummaryProps) {
+  const t = useTranslations("components");
+
+  const severityLabels: Record<string, string> = {
+    low: t("riskLow"),
+    moderate: t("riskModerate"),
+    high: t("riskHigh"),
+  };
+
   return (
     <div className={cn("space-y-4", className)}>
-      <h4 className="text-sm font-medium text-foreground">Preliminary Risk Analysis</h4>
+      <h4 className="text-sm font-medium text-foreground">{t("preliminaryRiskAnalysis")}</h4>
       <div className="space-y-3">
         {factors.map((factor) => (
           <div key={`${factor.category}-${factor.severity}`} className="flex items-start gap-3">
@@ -118,7 +129,7 @@ export function RiskSummary({ factors, className }: RiskSummaryProps) {
                   factor.severity === "moderate" && "text-warning",
                   factor.severity === "high" && "text-danger"
                 )}>
-                  {factor.severity.charAt(0).toUpperCase() + factor.severity.slice(1)}
+                  {severityLabels[factor.severity] || factor.severity}
                 </span>
               </div>
               {factor.description && (
