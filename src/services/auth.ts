@@ -4,6 +4,7 @@
  */
 
 import { createClient } from "@/lib/supabase/client";
+import { getSiteUrl } from "@/lib/utils";
 import type { ApiResponse } from "./types";
 import type {
   RegistrationFormData,
@@ -11,30 +12,6 @@ import type {
 } from "@/lib/validations";
 import type { User } from "@/types/user";
 import type { UserRole } from "@/types/database";
-
-/**
- * Get the site URL for auth redirects.
- * Priority: NEXT_PUBLIC_SITE_URL > Vercel auto-detected URL > window.location.origin > localhost
- */
-const getSiteUrl = (): string => {
-  // 1. Explicit site URL takes highest priority (manual override)
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL;
-  }
-
-  // 2. Vercel deployment URL (automatically set by Vercel on every deployment)
-  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
-    return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
-  }
-
-  // 3. Fallback to window.location.origin for client-side
-  if (typeof window !== "undefined") {
-    return window.location.origin;
-  }
-
-  // 4. Server-side fallback for local development
-  return "http://localhost:3000";
-};
 
 export const authService = {
   async register(
@@ -252,6 +229,9 @@ export const authService = {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
+      options: {
+        emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+      },
     });
 
     if (error) {
@@ -274,7 +254,7 @@ export const authService = {
     const supabase = createClient();
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${getSiteUrl()}/auth/reset-password`,
+      redirectTo: `${getSiteUrl()}/auth/callback`,
     });
 
     if (error) {

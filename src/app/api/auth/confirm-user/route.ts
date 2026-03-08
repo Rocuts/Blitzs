@@ -2,6 +2,15 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
+  // SECURITY: Only allow auto-confirm in development environments.
+  // In production, users MUST confirm their email via the confirmation link.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "Email auto-confirmation is disabled in production. Please check your email for a confirmation link." },
+      { status: 403 }
+    );
+  }
+
   try {
     const { email, password } = await request.json();
 
