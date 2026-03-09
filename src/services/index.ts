@@ -38,3 +38,11 @@ export type { UploadedDocument } from "./documents";
 
 // Export investment service
 export { investmentService } from "./investments";
+
+// Export manager service
+export { managerService } from "./manager";
+export type {
+  ManagedFund,
+  ManagerMetrics,
+  ManagerPerformancePoint,
+} from "./manager";
