@@ -931,6 +931,8 @@
     "demoMode": "Demo Mode - Sample Data",
     "demoModeDesc": "No investments found in the database. Showing sample data for demonstration.",
     "pendingReview": "Pending Review",
+    "underReview": "Under Review",
+    "revisionRequested": "Revision Requested",
     "pendingReviewDesc": "submissions awaiting committee review",
     "approved": "Approved",
     "rejected": "Rejected",

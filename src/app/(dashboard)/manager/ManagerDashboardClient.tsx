@@ -16,70 +16,6 @@ import type {
 } from "@/services/manager";
 import type { Proposal } from "@/types/database";
 
-// Mock data for demo mode
-const mockManagedFunds: ManagedFund[] = [
-  {
-    id: "mock_1",
-    name: "Growth Fund I",
-    description: "Diversified growth fund targeting high-potential startups",
-    assetClass: "venture_capital",
-    sector: "Technology",
-    region: "North America",
-    investmentType: "equity",
-    targetAmount: 25000000,
-    currentAmount: 18500000,
-    expectedROI: 18.5,
-    actualROI: null,
-    riskLevel: "moderate",
-    status: "active",
-    investorCount: 48,
-    createdAt: "2025-06-15T00:00:00Z",
-  },
-  {
-    id: "mock_2",
-    name: "Sustainable Energy Fund",
-    description: "Renewable energy infrastructure investments",
-    assetClass: "renewables",
-    sector: "Energy",
-    region: "Europe",
-    investmentType: "equity",
-    targetAmount: 15000000,
-    currentAmount: 12000000,
-    expectedROI: 14.2,
-    actualROI: null,
-    riskLevel: "low",
-    status: "active",
-    investorCount: 32,
-    createdAt: "2025-09-01T00:00:00Z",
-  },
-  {
-    id: "mock_3",
-    name: "Tech Ventures III",
-    description: "Late-stage technology venture fund",
-    assetClass: "tech",
-    sector: "Technology",
-    region: "Global",
-    investmentType: "equity",
-    targetAmount: 40000000,
-    currentAmount: 35000000,
-    expectedROI: 22.8,
-    actualROI: null,
-    riskLevel: "high",
-    status: "active",
-    investorCount: 65,
-    createdAt: "2025-03-10T00:00:00Z",
-  },
-];
-
-const mockPerformanceHistory: ManagerPerformancePoint[] = [
-  { date: "2025-10-01", month: "Oct", portfolioValue: 65000000, returns: 3250000 },
-  { date: "2025-11-01", month: "Nov", portfolioValue: 68000000, returns: 3400000 },
-  { date: "2025-12-01", month: "Dec", portfolioValue: 70000000, returns: 3500000 },
-  { date: "2026-01-01", month: "Jan", portfolioValue: 73000000, returns: 3650000 },
-  { date: "2026-02-01", month: "Feb", portfolioValue: 76000000, returns: 3800000 },
-  { date: "2026-03-01", month: "Mar", portfolioValue: 80000000, returns: 4000000 },
-];
-
 function getStatusBadgeVariant(status: string): "success" | "warning" | "danger" | "info" | "default" {
   switch (status) {
     case "active":
@@ -108,23 +44,6 @@ function getProposalStatusVariant(status: string): "success" | "warning" | "dang
       return "info";
     default:
       return "default";
-  }
-}
-
-function getProposalStatusLabel(status: string): string {
-  switch (status) {
-    case "pending_review":
-      return "Pending Review";
-    case "under_review":
-      return "Under Review";
-    case "approved":
-      return "Approved";
-    case "rejected":
-      return "Rejected";
-    case "revision_requested":
-      return "Revision Requested";
-    default:
-      return status;
   }
 }
 
@@ -162,6 +81,15 @@ function getAssetClassIcon(assetClass: string): string {
   }
 }
 
+// Map proposal status keys to i18n translation keys
+const PROPOSAL_STATUS_KEYS: Record<string, string> = {
+  pending_review: "pendingReview",
+  under_review: "underReview",
+  approved: "approved",
+  rejected: "rejected",
+  revision_requested: "revisionRequested",
+};
+
 interface ManagerDashboardClientProps {
   metrics: ManagerMetrics | null;
   funds: ManagedFund[];
@@ -192,6 +120,9 @@ export default function ManagerDashboardClient({
   const avgPerformance = metrics?.avgPerformance || 0;
   const pendingSubmissions = metrics?.pendingSubmissions || 0;
 
+  // Determine whether a fund ID is a demo placeholder
+  const isDemoId = (id: string) => id.startsWith("demo_");
+
   return (
     <div className="min-h-screen">
       <Header
@@ -220,7 +151,7 @@ export default function ManagerDashboardClient({
             <p className="text-foreground-secondary mt-1">{t("overview")}</p>
           </div>
           <Badge variant="info" icon="verified">
-            Asset Manager
+            {t("title")}
           </Badge>
         </div>
 
@@ -328,12 +259,10 @@ export default function ManagerDashboardClient({
                       )
                     : 0;
 
-                return (
-                  <Link
-                    key={fund.id}
-                    href={`/marketplace/${fund.id}`}
-                    className="block"
-                  >
+                // Demo IDs don't have real marketplace pages — render as div
+                const isDemo = isDemoId(fund.id);
+
+                const cardContent = (
                     <div className="p-4 bg-background-tertiary rounded-lg hover:bg-background-tertiary/80 transition-colors cursor-pointer border border-transparent hover:border-accent/20">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-3">
@@ -437,6 +366,15 @@ export default function ManagerDashboardClient({
                         />
                       </div>
                     </div>
+                );
+
+                return isDemo ? (
+                  <div key={fund.id} className="block">
+                    {cardContent}
+                  </div>
+                ) : (
+                  <Link key={fund.id} href={`/marketplace/${fund.id}`} className="block">
+                    {cardContent}
                   </Link>
                 );
               })}
@@ -489,7 +427,7 @@ export default function ManagerDashboardClient({
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    {proposal.ai_score_overall && (
+                    {proposal.ai_score_overall != null && (
                       <div className="text-right">
                         <p className="text-xs text-foreground-muted">
                           {t("aiScore")}
@@ -512,7 +450,7 @@ export default function ManagerDashboardClient({
                       variant={getProposalStatusVariant(proposal.status)}
                       size="sm"
                     >
-                      {getProposalStatusLabel(proposal.status)}
+                      {t(PROPOSAL_STATUS_KEYS[proposal.status] || proposal.status)}
                     </Badge>
                   </div>
                 </div>

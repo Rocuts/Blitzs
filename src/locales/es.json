@@ -931,6 +931,8 @@
     "demoMode": "Modo Demo - Datos de Ejemplo",
     "demoModeDesc": "No se encontraron inversiones en la base de datos. Mostrando datos de ejemplo para demostración.",
     "pendingReview": "Revisión Pendiente",
+    "underReview": "En Revisión",
+    "revisionRequested": "Revisión Solicitada",
     "pendingReviewDesc": "envíos en espera de revisión del comité",
     "approved": "Aprobado",
     "rejected": "Rechazado",

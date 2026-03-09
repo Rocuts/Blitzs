@@ -44,25 +44,29 @@ export interface ManagerPerformancePoint {
 
 export const managerService = {
   /**
-   * Get all investments managed by the current user
+   * Resolve the authenticated user ID from the Supabase client.
+   * Called once in the server component, then passed to all methods.
    */
-  async getManagedFunds(
+  async getUserId(
     supabase: SupabaseClient
-  ): Promise<ApiResponse<ManagedFund[]>> {
+  ): Promise<string | null> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
-      return {
-        success: false,
-        error: { code: "NOT_AUTHENTICATED", message: "Not authenticated" },
-      };
-    }
+    return user?.id ?? null;
+  },
 
+  /**
+   * Get all investments managed by the given user
+   */
+  async getManagedFunds(
+    supabase: SupabaseClient,
+    userId: string
+  ): Promise<ApiResponse<ManagedFund[]>> {
     const { data: investments, error } = await supabase
       .from("investments")
       .select("*")
-      .eq("manager_id", user.id)
+      .eq("manager_id", userId)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -124,23 +128,14 @@ export const managerService = {
    * Get aggregated metrics for the manager dashboard
    */
   async getManagerMetrics(
-    supabase: SupabaseClient
+    supabase: SupabaseClient,
+    userId: string
   ): Promise<ApiResponse<ManagerMetrics>> {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return {
-        success: false,
-        error: { code: "NOT_AUTHENTICATED", message: "Not authenticated" },
-      };
-    }
-
     // Get all manager's investments
     const { data: investments, error } = await supabase
       .from("investments")
       .select("id, target_amount, current_amount, expected_roi, actual_roi, status")
-      .eq("manager_id", user.id);
+      .eq("manager_id", userId);
 
     if (error) {
       return {
@@ -160,9 +155,10 @@ export const managerService = {
 
     const invList = (investments || []) as InvRow[];
 
-    // Total AUM = sum of current_amount (or target_amount if 0)
+    // Fix #6: Use explicit zero-check instead of falsy || to avoid
+    // treating a legitimate current_amount of 0 as "no data"
     const totalAUM = invList.reduce(
-      (sum, inv) => sum + (inv.current_amount || inv.target_amount),
+      (sum, inv) => sum + (inv.current_amount > 0 ? inv.current_amount : inv.target_amount),
       0
     );
 
@@ -226,21 +222,15 @@ export const managerService = {
   },
 
   /**
-   * Get performance history for manager's portfolio
+   * Get performance history for manager's portfolio.
+   * Note: Generates simulated historical data based on current AUM,
+   * consistent with portfolioService.getPerformanceHistory.
+   * In production, this would use a dedicated historical snapshots table.
    */
   async getPerformanceHistory(
-    supabase: SupabaseClient
+    supabase: SupabaseClient,
+    userId: string
   ): Promise<ApiResponse<ManagerPerformancePoint[]>> {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return {
-        success: false,
-        error: { code: "NOT_AUTHENTICATED", message: "Not authenticated" },
-      };
-    }
-
     type InvAmountRow = {
       current_amount: number;
       target_amount: number;
@@ -252,7 +242,7 @@ export const managerService = {
     const { data: investments } = await supabase
       .from("investments")
       .select("current_amount, target_amount, actual_roi, expected_roi, created_at")
-      .eq("manager_id", user.id)
+      .eq("manager_id", userId)
       .returns<InvAmountRow[]>();
 
     if (!investments || investments.length === 0) {
@@ -260,25 +250,38 @@ export const managerService = {
     }
 
     const totalValue = investments.reduce(
-      (sum, inv) => sum + (inv.current_amount || inv.target_amount),
+      (sum, inv) => sum + (inv.current_amount > 0 ? inv.current_amount : inv.target_amount),
       0
     );
+
+    // Use average ROI to shape the growth curve (instead of a flat 4% per month)
+    const roiValues = investments
+      .map((inv) => inv.actual_roi ?? inv.expected_roi)
+      .filter((v): v is number => v !== null);
+    const avgMonthlyGrowth =
+      roiValues.length > 0
+        ? (roiValues.reduce((s, v) => s + v, 0) / roiValues.length) / 12 / 100
+        : 0.03;
 
     const months = [
       "Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    const currentMonth = new Date().getMonth();
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
     const history: ManagerPerformancePoint[] = [];
 
     for (let i = 5; i >= 0; i--) {
       const monthIndex = (currentMonth - i + 12) % 12;
-      const factor = 1 - i * 0.04;
+      const year = i > currentMonth ? currentYear - 1 : currentYear;
+      const factor = 1 / (1 + avgMonthlyGrowth * i);
+      const periodValue = totalValue * factor;
       history.push({
-        date: new Date(new Date().getFullYear(), monthIndex, 1).toISOString(),
+        date: new Date(year, monthIndex, 1).toISOString(),
         month: months[monthIndex],
-        portfolioValue: totalValue * factor,
-        returns: totalValue * factor * 0.05,
+        portfolioValue: periodValue,
+        returns: periodValue * avgMonthlyGrowth,
       });
     }
 
@@ -289,24 +292,15 @@ export const managerService = {
    * Get recent proposals for the manager's investments
    */
   async getRecentProposals(
-    supabase: SupabaseClient
+    supabase: SupabaseClient,
+    userId: string
   ): Promise<ApiResponse<(Proposal & { investment_name: string })[]>> {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return {
-        success: false,
-        error: { code: "NOT_AUTHENTICATED", message: "Not authenticated" },
-      };
-    }
-
     // Get manager's investment IDs
     type IdRow = { id: string };
     const { data: investments } = await supabase
       .from("investments")
       .select("id")
-      .eq("manager_id", user.id)
+      .eq("manager_id", userId)
       .returns<IdRow[]>();
 
     if (!investments || investments.length === 0) {

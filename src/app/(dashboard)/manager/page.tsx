@@ -11,7 +11,7 @@ import type { Proposal } from "@/types/database";
 // Fallback mock data for when database is empty
 const mockManagedFunds: ManagedFund[] = [
   {
-    id: "mock_1",
+    id: "demo_growth_fund",
     name: "Growth Fund I",
     description: "Diversified growth fund targeting high-potential startups",
     assetClass: "venture_capital",
@@ -28,7 +28,7 @@ const mockManagedFunds: ManagedFund[] = [
     createdAt: "2025-06-15T00:00:00Z",
   },
   {
-    id: "mock_2",
+    id: "demo_energy_fund",
     name: "Sustainable Energy Fund",
     description: "Renewable energy infrastructure investments",
     assetClass: "renewables",
@@ -45,7 +45,7 @@ const mockManagedFunds: ManagedFund[] = [
     createdAt: "2025-09-01T00:00:00Z",
   },
   {
-    id: "mock_3",
+    id: "demo_tech_ventures",
     name: "Tech Ventures III",
     description: "Late-stage technology venture fund",
     assetClass: "tech",
@@ -85,12 +85,28 @@ const mockMetrics: ManagerMetrics = {
 export default async function ManagerDashboardPage() {
   const supabase = await createClient();
 
-  // Fetch all manager data in parallel
+  // Resolve authenticated user once (avoids 4 redundant auth calls)
+  const userId = await managerService.getUserId(supabase);
+
+  // If not authenticated, show demo data
+  if (!userId) {
+    return (
+      <ManagerDashboardClient
+        metrics={mockMetrics}
+        funds={mockManagedFunds}
+        performanceHistory={mockPerformanceHistory}
+        proposals={[]}
+        usingSampleData={true}
+      />
+    );
+  }
+
+  // Fetch all manager data in parallel, passing userId to each method
   const [fundsRes, metricsRes, historyRes, proposalsRes] = await Promise.all([
-    managerService.getManagedFunds(supabase),
-    managerService.getManagerMetrics(supabase),
-    managerService.getPerformanceHistory(supabase),
-    managerService.getRecentProposals(supabase),
+    managerService.getManagedFunds(supabase, userId),
+    managerService.getManagerMetrics(supabase, userId),
+    managerService.getPerformanceHistory(supabase, userId),
+    managerService.getRecentProposals(supabase, userId),
   ]);
 
   let usingSampleData = false;
@@ -100,39 +116,26 @@ export default async function ManagerDashboardPage() {
   let proposals: (Proposal & { investment_name: string })[] = [];
 
   // Process Funds
-  if (fundsRes.success && fundsRes.data) {
-    if (fundsRes.data.length > 0) {
-      funds = fundsRes.data;
-    } else {
-      funds = mockManagedFunds;
-      usingSampleData = true;
-    }
+  if (fundsRes.success && fundsRes.data && fundsRes.data.length > 0) {
+    funds = fundsRes.data;
   } else {
     funds = mockManagedFunds;
     usingSampleData = true;
   }
 
   // Process Metrics
-  if (metricsRes.success && metricsRes.data) {
-    if (metricsRes.data.managedFundsCount > 0) {
-      metrics = metricsRes.data;
-    } else {
-      metrics = mockMetrics;
-    }
+  if (metricsRes.success && metricsRes.data && metricsRes.data.managedFundsCount > 0) {
+    metrics = metricsRes.data;
   } else {
     metrics = mockMetrics;
   }
 
   // Process Performance History
-  if (historyRes.success && historyRes.data) {
-    if (historyRes.data.length > 0) {
-      performanceHistory = historyRes.data;
-    } else {
-      performanceHistory = mockPerformanceHistory;
-      usingSampleData = true;
-    }
+  if (historyRes.success && historyRes.data && historyRes.data.length > 0) {
+    performanceHistory = historyRes.data;
   } else {
     performanceHistory = mockPerformanceHistory;
+    usingSampleData = true;
   }
 
   // Process Proposals
