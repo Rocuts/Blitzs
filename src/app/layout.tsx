@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import { Manrope, Noto_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const manrope = Manrope({
+const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
 
-const notoSans = Noto_Sans({
+const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-noto-sans",
   subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "BLITZS - Blockchain Investment Platform",
-  description: "AI-powered blockchain-based capital investment management platform for investors, asset managers, and investment committees.",
+  title: "BLITZS — Institutional Investment Infrastructure",
+  description: "Blockchain-verified trust. AI-powered intelligence. Institutional-grade capital management for investors, asset managers, and investment committees.",
 };
 
 export default function RootLayout({
@@ -55,7 +56,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${manrope.variable} ${notoSans.variable} antialiased mesh-background text-foreground min-h-screen`}
+        className={`${plusJakartaSans.variable} ${ibmPlexSans.variable} antialiased mesh-background text-foreground min-h-screen`}
       >
         <Providers>{children}</Providers>
       </body>

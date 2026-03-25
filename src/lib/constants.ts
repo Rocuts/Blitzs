@@ -1,63 +1,63 @@
-// Design tokens - 2026 Top-Tier Glassmorphism Palette
+// Design tokens - 2026 Premium Black / Gold / White Palette
 export const COLORS = {
   // Primary palette - Light mode defaults (adapts via CSS variables)
   background: {
-    primary: "#FAFBFD",
-    secondary: "#F1F5F9",
-    tertiary: "#E8EEF5",
+    primary: "#FAF9F6",
+    secondary: "#F2F0EB",
+    tertiary: "#E8E6E1",
     elevated: "#FFFFFF",
   },
-  // Accent colors - Vibrant Indigo/Violet spectrum
+  // Accent colors - Refined gold spectrum
   accent: {
-    primary: "#6366F1",
-    hover: "#4F46E5",
-    muted: "rgba(99, 102, 241, 0.08)",
-    secondary: "#8B5CF6",
-    tertiary: "#A855F7",
+    primary: "#B89B60",
+    hover: "#C9AC71",
+    muted: "rgba(184, 155, 96, 0.08)",
+    secondary: "#D4B978",
+    tertiary: "#9A8250",
   },
   // Text colors
   text: {
-    primary: "#0F172A",
-    secondary: "#475569",
-    muted: "#94A3B8",
+    primary: "#1A1A1F",
+    secondary: "#4A4A48",
+    muted: "#8A8A85",
   },
   // Border colors
   border: {
-    default: "#E2E8F0",
-    light: "rgba(148, 163, 184, 0.2)",
-    glass: "rgba(255, 255, 255, 0.5)",
+    default: "#E0DDD8",
+    light: "rgba(0, 0, 0, 0.06)",
+    glass: "rgba(0, 0, 0, 0.04)",
   },
-  // Risk colors - Vibrant and clear
+  // Risk colors
   risk: {
-    low: "#22C55E",
-    moderate: "#F59E0B",
-    high: "#EF4444",
+    low: "#4A8C4A",
+    moderate: "#B8942E",
+    high: "#B54545",
   },
   // Status colors
   status: {
-    success: "#22C55E",
-    successMuted: "rgba(34, 197, 94, 0.1)",
-    warning: "#F59E0B",
-    warningMuted: "rgba(245, 158, 11, 0.1)",
-    error: "#EF4444",
-    errorMuted: "rgba(239, 68, 68, 0.1)",
-    info: "#0EA5E9",
-    infoMuted: "rgba(14, 165, 233, 0.1)",
+    success: "#4A8C4A",
+    successMuted: "rgba(74, 140, 74, 0.08)",
+    warning: "#B8942E",
+    warningMuted: "rgba(184, 148, 46, 0.08)",
+    error: "#B54545",
+    errorMuted: "rgba(181, 69, 69, 0.08)",
+    info: "#4A82B0",
+    infoMuted: "rgba(74, 130, 176, 0.08)",
   },
-  // Chart colors - Gradient spectrum
+  // Chart colors - Gold & warm spectrum
   chart: {
-    primary: "#6366F1",
-    secondary: "#8B5CF6",
-    tertiary: "#A855F7",
-    quaternary: "#EC4899",
-    quinary: "#0EA5E9",
+    primary: "#B89B60",
+    secondary: "#D4B978",
+    tertiary: "#9A8250",
+    quaternary: "#C75050",
+    quinary: "#5B9BD5",
   },
   // Gradient definitions
   gradients: {
-    primary: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
-    secondary: "linear-gradient(135deg, #8B5CF6 0%, #A855F7 100%)",
-    accent: "linear-gradient(135deg, #6366F1 0%, #EC4899 100%)",
-    success: "linear-gradient(135deg, #22C55E 0%, #10B981 100%)",
+    primary: "linear-gradient(135deg, #B89B60 0%, #D4B978 100%)",
+    secondary: "linear-gradient(135deg, #9A8250 0%, #B89B60 100%)",
+    accent: "linear-gradient(135deg, #B89B60 0%, #C9AC71 100%)",
+    success: "linear-gradient(135deg, #4A8C4A 0%, #5CB85C 100%)",
   },
 } as const;
 
