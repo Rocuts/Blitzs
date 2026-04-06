@@ -42,38 +42,50 @@ const sharedRoutes = ["/settings", "/support"];
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+  const isDemoMode = !supabaseUrl || !supabaseKey || supabaseUrl.includes("demo-project");
 
-  let user = null;
-  
-  // MOCK AUTH: Bypass Supabase if mock_session cookie exists
-  if (request.cookies.has("mock_session")) {
-    user = { id: "test-user-id", email: "test@example.com", app_metadata: {}, user_metadata: {}, aud: "authenticated", created_at: new Date().toISOString() };
-  } else {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
+  let supabase: ReturnType<typeof createServerClient> | null = null;
+  if (!isDemoMode) {
+    supabase = createServerClient(
+      supabaseUrl,
+      supabaseKey,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) =>
+              request.cookies.set(name, value)
+            );
+            supabaseResponse = NextResponse.next({ request });
+            cookiesToSet.forEach(({ name, value, options }) =>
+              supabaseResponse.cookies.set(name, value, options)
+            );
+          },
+        },
+      }
+    );
   }
 
   const pathname = request.nextUrl.pathname;
+
+  // In demo mode, allow landing page and auth pages without redirect
+  if (isDemoMode && (pathname === "/" || pathname === "/login" || pathname === "/register")) {
+    return supabaseResponse;
+  }
+
+  let user = null;
+
+  // MOCK AUTH: Bypass Supabase if mock_session cookie exists or demo mode
+  if (isDemoMode || request.cookies.has("mock_session")) {
+    user = { id: "test-user-id", email: "test@example.com", app_metadata: {}, user_metadata: {}, aud: "authenticated", created_at: new Date().toISOString() };
+  } else {
+    const { data } = await supabase!.auth.getUser();
+    user = data.user;
+  }
 
   // Protected routes - require authentication
   const protectedPaths = [
@@ -110,15 +122,15 @@ export async function middleware(request: NextRequest) {
       let profile: ProfileRole | null = null;
 
       // MOCK AUTH: Return fake profile
-      if (request.cookies.has("mock_session")) {
-        profile = { role: "investor" }; 
+      if (isDemoMode || request.cookies.has("mock_session")) {
+        profile = { role: "investor" };
       } else {
-        const { data } = await supabase
+        const { data } = await supabase!
           .from("profiles")
           .select("role")
           .eq("id", user.id)
-          .single<ProfileRole>();
-        profile = data;
+          .single();
+        profile = data as ProfileRole | null;
       }
 
       const userRole = profile?.role || "investor";
@@ -149,15 +161,15 @@ export async function middleware(request: NextRequest) {
     type ProfileRole = { role: string };
     let profile: ProfileRole | null = null;
     
-    if (request.cookies.has("mock_session")) {
+    if (isDemoMode || request.cookies.has("mock_session")) {
        profile = { role: "investor" };
     } else {
-       const { data } = await supabase
+       const { data } = await supabase!
         .from("profiles")
         .select("role")
         .eq("id", user.id)
-        .single<ProfileRole>();
-       profile = data;
+        .single();
+       profile = data as ProfileRole | null;
     }
 
     // Check for redirect parameter with security validation

@@ -9,7 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isDemoMode } from "@/lib/supabase/client";
 import { getSiteUrl } from "@/lib/utils";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Profile } from "@/types/database";
@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    // MOCK AUTH: Check for mock session on load
-    if (typeof document !== "undefined" && document.cookie.includes("mock_session=true")) {
+    // MOCK AUTH: Check for mock session on load or demo mode
+    if (isDemoMode || (typeof document !== "undefined" && document.cookie.includes("mock_session=true"))) {
       const mockUser = {
         id: "test-user-id",
         email: "test@example.com",
