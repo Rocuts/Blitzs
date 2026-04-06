@@ -35,8 +35,36 @@ import {
   useScrollFade,
   useParallax,
   useSectionInView,
+  useMultiLayerParallax,
+  useElementParallax,
+  floatingCard,
+  sectionReveal,
+  useScrollLinkedLine,
 } from "@/lib/landing-motion";
+import { RevealText } from "@/components/landing";
 import type { UserRole } from "@/types";
+import {
+  Bank,
+  Wallet,
+  TrendUp,
+  UsersThree,
+  ShieldCheck,
+  ArrowRight,
+  X,
+  Check,
+  LinkSimple,
+  Brain,
+  FileArrowUp,
+  Scales,
+  CoinVertical,
+  LockKey,
+  Fingerprint,
+  ChartLineUp,
+  FileText,
+  CloudCheck,
+  GearSix,
+  Database,
+} from "@phosphor-icons/react";
 
 /* ─── Animated section wrapper ─── */
 function AnimatedSection({
@@ -148,6 +176,42 @@ export default function LandingPage() {
   // Parallax for ambient glow
   const glowY = useParallax(0.12);
 
+  // Second ambient glow (emerald, opposite side)
+  const glowY2 = useParallax(0.08);
+
+  // Multi-layer parallax for depth
+  const { layer1Y, layer2Y } = useMultiLayerParallax();
+
+  // Element parallax for pillar cards (different rates for depth)
+  const pillar0Parallax = useElementParallax(0.02);
+  const pillar1Parallax = useElementParallax(0.04);
+  const pillar2Parallax = useElementParallax(0.06);
+  const pillarParallaxRefs = [pillar0Parallax, pillar1Parallax, pillar2Parallax];
+
+  // Scroll-linked connecting line for workflow section
+  const scrollLine = useScrollLinkedLine();
+
+  // Element parallax for workflow steps
+  const step0Parallax = useElementParallax(0.015);
+  const step1Parallax = useElementParallax(0.025);
+  const step2Parallax = useElementParallax(0.035);
+  const step3Parallax = useElementParallax(0.045);
+  const stepParallaxRefs = [step0Parallax, step1Parallax, step2Parallax, step3Parallax];
+
+  // Trust section asymmetric parallax
+  const trustLeftParallax = useElementParallax(0.03);
+  const trustRightParallax = useElementParallax(0.06);
+
+  // Standards section floating parallax
+  const std0Parallax = useElementParallax(0.02);
+  const std1Parallax = useElementParallax(0.04);
+  const std2Parallax = useElementParallax(0.03);
+  const std3Parallax = useElementParallax(0.05);
+  const stdParallaxRefs = [std0Parallax, std1Parallax, std2Parallax, std3Parallax];
+
+  // CTA ambient glow parallax
+  const ctaGlowY = useParallax(0.1);
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -159,11 +223,11 @@ export default function LandingPage() {
     router.push(action === "login" ? `/login?role=${selectedRole}` : `/register?role=${selectedRole}`);
   };
 
-  const roleIcons: Record<string, string> = {
-    investor: "account_balance_wallet",
-    asset_manager: "trending_up",
-    committee: "groups",
-    auditor: "verified_user",
+  const roleIcons: Record<string, React.ReactNode> = {
+    investor: <Wallet size={20} weight="duotone" />,
+    asset_manager: <TrendUp size={20} weight="duotone" />,
+    committee: <UsersThree size={20} weight="duotone" />,
+    auditor: <ShieldCheck size={20} weight="duotone" />,
   };
 
   return (
@@ -196,9 +260,7 @@ export default function LandingPage() {
           {/* Logo */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 border border-[#B89B60]/40 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[#B89B60] text-[18px]">
-                account_balance
-              </span>
+              <Bank size={18} weight="duotone" className="text-[#B89B60]" />
             </div>
             <span className="font-display text-lg tracking-[0.2em] font-semibold text-[#FAFAF5]">
               BLITZS
@@ -239,12 +301,37 @@ export default function LandingPage() {
         className="relative min-h-screen flex items-center pt-20"
         style={{ background: dark.bg }}
       >
+        {/* Noise texture overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none z-[1]"
+          style={{
+            backgroundImage: "var(--noise-pattern)",
+            opacity: 0.03,
+          }}
+          aria-hidden="true"
+        />
+
         {/* Ambient glow with parallax + pulse */}
         <motion.div
           style={{ y: glowY }}
           animate={ambientGlow.animate}
           transition={ambientGlow.transition}
           className="absolute top-1/4 left-1/3 w-[700px] h-[500px] bg-[#B89B60] rounded-full blur-[150px] pointer-events-none"
+        />
+
+        {/* Second ambient glow — emerald, opposite side */}
+        <motion.div
+          style={{ y: glowY2 }}
+          animate={{
+            opacity: [0.015, 0.03, 0.015],
+            scale: [1, 1.06, 1],
+          }}
+          transition={{
+            duration: 10,
+            repeat: Infinity,
+            ease: "easeInOut" as const,
+          }}
+          className="absolute bottom-1/4 right-1/4 w-[500px] h-[400px] bg-emerald-500 rounded-full blur-[180px] pointer-events-none"
         />
 
         {/* Scroll-linked fade wrapper for hero content */}
@@ -268,15 +355,20 @@ export default function LandingPage() {
             </motion.p>
 
             {/* Headline */}
-            <motion.h1
-              variants={fadeUp}
-              className="font-display text-[3rem] sm:text-[3.8rem] lg:text-[5.2rem] leading-[1] font-semibold tracking-[-0.04em] mb-10"
+            <RevealText
+              text={t("heroTitle")}
+              as="h1"
+              className="font-display text-[3rem] sm:text-[3.8rem] lg:text-[5.2rem] leading-[1] font-semibold tracking-[-0.04em] mb-4"
               style={{ color: dark.text }}
-            >
-              {t("heroTitle")}
-              <br />
-              <span className="gradient-text-gold">{t("heroHighlight")}</span>
-            </motion.h1>
+              staggerDelay={0.04}
+            />
+            <RevealText
+              text={t("heroHighlight")}
+              as="h1"
+              className="font-display text-[3rem] sm:text-[3.8rem] lg:text-[5.2rem] leading-[1] font-semibold tracking-[-0.04em] mb-10 gradient-text-gold"
+              staggerDelay={0.04}
+              delay={0.3}
+            />
 
             {/* Subtitle */}
             <motion.p
@@ -299,9 +391,7 @@ export default function LandingPage() {
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   {t("ctaGetStarted")}
-                  <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
-                    arrow_forward
-                  </span>
+                  <ArrowRight size={15} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
                 </span>
               </motion.button>
               <motion.button
@@ -343,8 +433,8 @@ export default function LandingPage() {
       {/* ================================================================
           PILLARS — Light / Ivory
           ================================================================ */}
-      <section style={{ background: light.bg }}>
-        <AnimatedSection className="mx-auto max-w-7xl px-6 lg:px-12 py-28 lg:py-36">
+      <section style={{ background: light.bg }} className="relative -mt-8 rounded-t-[2rem] z-10">
+        <AnimatedSection className="mx-auto max-w-7xl px-6 lg:px-12 py-28 lg:py-36" variant={sectionReveal}>
           <div className="mb-20 lg:mb-24">
             <motion.p
               variants={fadeUp}
@@ -353,57 +443,61 @@ export default function LandingPage() {
             >
               {t("pillarsTitle")}
             </motion.p>
-            <motion.h2
-              variants={fadeUp}
+            <RevealText
+              text={t("pillarsSubtitle")}
+              as="h2"
               className="font-display text-[1.85rem] lg:text-[2.5rem] font-semibold leading-[1.15] tracking-[-0.03em] max-w-lg"
               style={{ color: light.text }}
-            >
-              {t("pillarsSubtitle")}
-            </motion.h2>
+            />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {[
-              { icon: "link", title: t("pillar1Title"), desc: t("pillar1Desc"), num: "01" },
-              { icon: "psychology", title: t("pillar2Title"), desc: t("pillar2Desc"), num: "02" },
-              { icon: "shield_person", title: t("pillar3Title"), desc: t("pillar3Desc"), num: "03" },
+              { icon: <LinkSimple size={28} weight="duotone" />, title: t("pillar1Title"), desc: t("pillar1Desc"), num: "01" },
+              { icon: <Brain size={28} weight="duotone" />, title: t("pillar2Title"), desc: t("pillar2Desc"), num: "02" },
+              { icon: <ShieldCheck size={28} weight="duotone" />, title: t("pillar3Title"), desc: t("pillar3Desc"), num: "03" },
             ].map((pillar, i) => (
               <motion.div
                 key={i}
-                variants={fadeUp}
-                {...cardMotion}
-                className="p-8 lg:p-10 border group card-gold-hover"
-                style={{
-                  background: light.cardBg,
-                  borderColor: light.border,
-                }}
+                ref={pillarParallaxRefs[i].ref}
+                style={{ y: pillarParallaxRefs[i].y, rotate: pillarParallaxRefs[i].rotate }}
               >
-                <div className="flex items-start justify-between mb-10">
-                  <span
-                    className="material-symbols-outlined text-[28px] transition-colors duration-500 group-hover:text-[#B89B60]"
-                    style={{ color: `${gold.primary}88` }}
-                  >
-                    {pillar.icon}
-                  </span>
-                  <span
-                    className="text-[11px] font-body tracking-[0.15em] font-medium"
-                    style={{ color: light.textMuted }}
-                  >
-                    {pillar.num}
-                  </span>
-                </div>
-                <h3
-                  className="text-[1.05rem] font-display font-semibold mb-3 tracking-[-0.01em]"
-                  style={{ color: light.text }}
+                <motion.div
+                  variants={floatingCard}
+                  {...cardMotion}
+                  className="p-8 lg:p-10 border group card-gold-hover"
+                  style={{
+                    background: light.cardBg,
+                    borderColor: light.border,
+                  }}
                 >
-                  {pillar.title}
-                </h3>
-                <p
-                  className="text-[14px] leading-[1.7] font-body"
-                  style={{ color: light.textSecondary }}
-                >
-                  {pillar.desc}
-                </p>
+                  <div className="flex items-start justify-between mb-10">
+                    <span
+                      className="transition-colors duration-500 group-hover:text-[#B89B60]"
+                      style={{ color: `${gold.primary}88` }}
+                    >
+                      {pillar.icon}
+                    </span>
+                    <span
+                      className="text-[11px] font-body tracking-[0.15em] font-medium"
+                      style={{ color: light.textMuted }}
+                    >
+                      {pillar.num}
+                    </span>
+                  </div>
+                  <h3
+                    className="text-[1.05rem] font-display font-semibold mb-3 tracking-[-0.01em]"
+                    style={{ color: light.text }}
+                  >
+                    {pillar.title}
+                  </h3>
+                  <p
+                    className="text-[14px] leading-[1.7] font-body"
+                    style={{ color: light.textSecondary }}
+                  >
+                    {pillar.desc}
+                  </p>
+                </motion.div>
               </motion.div>
             ))}
           </div>
@@ -413,7 +507,7 @@ export default function LandingPage() {
       {/* ================================================================
           HOW IT WORKS — Dark (elevated)
           ================================================================ */}
-      <section style={{ background: "#0F0F11" }} className="relative">
+      <section style={{ background: "#0F0F11" }} className="relative -mt-8 rounded-t-[2rem] z-10">
         {/* Ambient glow */}
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-[#B89B60]/[0.02] rounded-full blur-[200px] pointer-events-none" aria-hidden="true" />
 
@@ -427,33 +521,34 @@ export default function LandingPage() {
             >
               {t("workflowTitle")}
             </motion.p>
-            <motion.h2
-              variants={fadeUp}
+            <RevealText
+              text={t("workflowSubtitle")}
+              as="h2"
               className="font-display text-[1.85rem] lg:text-[2.8rem] font-semibold leading-[1.1] tracking-[-0.03em] max-w-2xl mx-auto"
               style={{ color: dark.text }}
-            >
-              {t("workflowSubtitle")}
-            </motion.h2>
+            />
           </div>
 
           {/* Workflow steps */}
-          <div className="relative">
-            {/* Connecting line (desktop) */}
+          <div className="relative" ref={scrollLine.ref}>
+            {/* Connecting line (desktop) — scroll-linked */}
             <motion.div
-              variants={lineDraw}
+              style={{ scaleX: scrollLine.scaleX, transformOrigin: "left" }}
               className="hidden lg:block absolute top-[40px] left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-[#B89B60]/30 to-transparent"
               aria-hidden="true"
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 lg:gap-6">
               {[
-                { num: "01", icon: "upload_file", title: t("step1Title"), desc: t("step1Desc") },
-                { num: "02", icon: "psychology", title: t("step2Title"), desc: t("step2Desc") },
-                { num: "03", icon: "how_to_vote", title: t("step3Title"), desc: t("step3Desc") },
-                { num: "04", icon: "token", title: t("step4Title"), desc: t("step4Desc") },
+                { num: "01", icon: <FileArrowUp size={20} weight="duotone" />, title: t("step1Title"), desc: t("step1Desc") },
+                { num: "02", icon: <Brain size={20} weight="duotone" />, title: t("step2Title"), desc: t("step2Desc") },
+                { num: "03", icon: <Scales size={20} weight="duotone" />, title: t("step3Title"), desc: t("step3Desc") },
+                { num: "04", icon: <CoinVertical size={20} weight="duotone" />, title: t("step4Title"), desc: t("step4Desc") },
               ].map((step, i) => (
                 <motion.div
                   key={i}
+                  ref={stepParallaxRefs[i].ref}
+                  style={{ y: stepParallaxRefs[i].y }}
                   variants={fadeUp}
                   className="flex flex-col items-center text-center"
                 >
@@ -486,7 +581,7 @@ export default function LandingPage() {
 
                   {/* Step icon */}
                   <span
-                    className="material-symbols-outlined text-[20px] mt-5"
+                    className="mt-5"
                     style={{ color: `${dark.textMuted}88` }}
                     aria-hidden="true"
                   >
@@ -502,7 +597,7 @@ export default function LandingPage() {
       {/* ================================================================
           ROLES — Dark
           ================================================================ */}
-      <section style={{ background: dark.bg }}>
+      <section style={{ background: dark.bg }} className="relative -mt-8 rounded-t-[2rem] z-10">
         <AnimatedSection className="mx-auto max-w-7xl px-6 lg:px-12 py-28 lg:py-36" variant={staggerGrid}>
           <div className="mb-20 lg:mb-24">
             <motion.p
@@ -512,13 +607,12 @@ export default function LandingPage() {
             >
               {t("rolesTitle")}
             </motion.p>
-            <motion.h2
-              variants={fadeUp}
+            <RevealText
+              text={t("rolesSubtitle")}
+              as="h2"
               className="font-display text-[1.85rem] lg:text-[2.5rem] font-semibold leading-[1.15] tracking-[-0.03em] max-w-lg"
               style={{ color: dark.text }}
-            >
-              {t("rolesSubtitle")}
-            </motion.h2>
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-white/[0.04] border border-white/[0.04]">
@@ -526,9 +620,9 @@ export default function LandingPage() {
               <motion.div
                 key={role.value}
                 variants={fadeUp}
+                style={{ y: i < 2 ? layer1Y : layer2Y, background: dark.bg }}
                 whileHover={{ backgroundColor: dark.cardBg }}
                 className="p-8 lg:p-10 group cursor-pointer transition-colors duration-500"
-                style={{ background: dark.bg }}
                 onClick={() => {
                   setSelectedRole(role.value as UserRole);
                   setShowRoleModal(true);
@@ -540,19 +634,19 @@ export default function LandingPage() {
                     style={{ borderColor: `${gold.primary}22` }}
                   >
                     <span
-                      className="material-symbols-outlined text-[20px] transition-colors duration-500 group-hover:text-[#B89B60]"
+                      className="transition-colors duration-500 group-hover:text-[#B89B60]"
                       style={{ color: dark.textMuted }}
                     >
-                      {roleIcons[role.value] || role.icon}
+                      {roleIcons[role.value]}
                     </span>
                   </div>
                   <motion.span
-                    className="material-symbols-outlined text-[18px] text-[#A8A8A0]"
+                    className="text-[#A8A8A0]"
                     initial={{ opacity: 0, x: -4 }}
                     whileHover={{ opacity: 0.4, x: 0 }}
                     transition={{ duration: 0.3, ease: [...easeOut] }}
                   >
-                    arrow_forward
+                    <ArrowRight size={18} weight="bold" />
                   </motion.span>
                 </div>
                 <h3
@@ -576,11 +670,14 @@ export default function LandingPage() {
       {/* ================================================================
           TRUST — Light / Ivory
           ================================================================ */}
-      <section style={{ background: light.bg }}>
+      <section style={{ background: light.bg }} className="relative -mt-8 rounded-t-[2rem] z-10">
         <AnimatedSection className="mx-auto max-w-7xl px-6 lg:px-12 py-28 lg:py-36">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
             {/* Left — text */}
-            <div>
+            <motion.div
+              ref={trustLeftParallax.ref}
+              style={{ y: trustLeftParallax.y }}
+            >
               <motion.p
                 variants={slideInLeft}
                 className="text-[11px] tracking-[0.35em] uppercase font-body font-medium mb-5"
@@ -588,27 +685,30 @@ export default function LandingPage() {
               >
                 {t("trustTitle")}
               </motion.p>
-              <motion.h2
-                variants={slideInLeft}
+              <RevealText
+                text={t("trustSubtitle")}
+                as="h2"
                 className="font-display text-[1.85rem] lg:text-[2.5rem] font-semibold leading-[1.15] tracking-[-0.03em] mb-6"
                 style={{ color: light.text }}
-              >
-                {t("trustSubtitle")}
-              </motion.h2>
+              />
               <motion.div
                 variants={lineDraw}
                 className="w-12 h-px"
                 style={{ background: gold.border }}
               />
-            </div>
+            </motion.div>
 
             {/* Right — trust items */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
+            <motion.div
+              ref={trustRightParallax.ref}
+              style={{ y: trustRightParallax.y }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10"
+            >
               {[
-                { icon: "verified_user", text: t("trust1") },
-                { icon: "lock", text: t("trust2") },
-                { icon: "fingerprint", text: t("trust3") },
-                { icon: "monitoring", text: t("trust4") },
+                { icon: <ShieldCheck size={18} weight="duotone" />, text: t("trust1") },
+                { icon: <LockKey size={18} weight="duotone" />, text: t("trust2") },
+                { icon: <Fingerprint size={18} weight="duotone" />, text: t("trust3") },
+                { icon: <ChartLineUp size={18} weight="duotone" />, text: t("trust4") },
               ].map((item, i) => (
                 <motion.div
                   key={i}
@@ -621,7 +721,6 @@ export default function LandingPage() {
                     style={{ borderColor: light.border }}
                   >
                     <span
-                      className="material-symbols-outlined text-[18px]"
                       style={{ color: `${gold.primary}88` }}
                     >
                       {item.icon}
@@ -635,7 +734,7 @@ export default function LandingPage() {
                   </span>
                 </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
         </AnimatedSection>
       </section>
@@ -643,7 +742,7 @@ export default function LandingPage() {
       {/* ================================================================
           INSTITUTIONAL STANDARDS — Dark
           ================================================================ */}
-      <section style={{ background: dark.bg }} className="relative">
+      <section style={{ background: dark.bg }} className="relative -mt-8 rounded-t-[2rem] z-10">
         {/* Ambient glow */}
         <div className="absolute right-[-200px] top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#B89B60]/[0.02] rounded-full blur-[180px] pointer-events-none" aria-hidden="true" />
 
@@ -669,55 +768,59 @@ export default function LandingPage() {
             >
               {t("standardsTitle")}
             </motion.p>
-            <motion.h2
-              variants={fadeUp}
+            <RevealText
+              text={t("standardsSubtitle")}
+              as="h2"
               className="font-display text-[1.85rem] lg:text-[2.5rem] font-semibold leading-[1.15] tracking-[-0.03em] max-w-xl mx-auto"
               style={{ color: dark.text }}
-            >
-              {t("standardsSubtitle")}
-            </motion.h2>
+            />
           </div>
 
           {/* Standards grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
-              { icon: "description", title: t("standard1Title"), desc: t("standard1Desc") },
-              { icon: "cloud_done", title: t("standard2Title"), desc: t("standard2Desc") },
-              { icon: "admin_panel_settings", title: t("standard3Title"), desc: t("standard3Desc") },
-              { icon: "dns", title: t("standard4Title"), desc: t("standard4Desc") },
+              { icon: <FileText size={20} weight="duotone" />, title: t("standard1Title"), desc: t("standard1Desc") },
+              { icon: <CloudCheck size={20} weight="duotone" />, title: t("standard2Title"), desc: t("standard2Desc") },
+              { icon: <GearSix size={20} weight="duotone" />, title: t("standard3Title"), desc: t("standard3Desc") },
+              { icon: <Database size={20} weight="duotone" />, title: t("standard4Title"), desc: t("standard4Desc") },
             ].map((item, i) => (
               <motion.div
                 key={i}
-                variants={fadeUp}
-                className="p-8 border border-white/[0.04] group transition-all duration-500 hover:border-[#B89B60]/15 hover:bg-[#111113]"
-                style={{ background: dark.bg }}
+                ref={stdParallaxRefs[i].ref}
+                style={{ y: stdParallaxRefs[i].y, rotate: stdParallaxRefs[i].rotate }}
               >
-                <div className="flex items-start gap-5">
-                  <div
-                    className="w-11 h-11 border border-white/[0.06] flex items-center justify-center flex-shrink-0 transition-colors duration-500 group-hover:border-[#B89B60]/30"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[20px] transition-colors duration-500 group-hover:text-[#B89B60]"
-                      style={{ color: dark.textMuted }}
+                <motion.div
+                  variants={floatingCard}
+                  className="p-8 border border-white/[0.04] group transition-all duration-500 hover:border-[#B89B60]/15 hover:bg-[#111113]"
+                  style={{ background: dark.bg }}
+                >
+                  <div className="flex items-start gap-5">
+                    <div
+                      className="w-11 h-11 border border-white/[0.06] flex items-center justify-center flex-shrink-0 transition-colors duration-500 group-hover:border-[#B89B60]/30"
                     >
-                      {item.icon}
-                    </span>
+                      <span
+                        className="transition-colors duration-500 group-hover:text-[#B89B60]"
+                        style={{ color: dark.textMuted }}
+                      >
+                        {item.icon}
+                      </span>
+                    </div>
+                    <div>
+                      <h3
+                        className="text-[1rem] font-display font-semibold mb-2 tracking-[-0.01em]"
+                        style={{ color: dark.text }}
+                      >
+                        {item.title}
+                      </h3>
+                      <p
+                        className="text-[14px] leading-[1.7] font-body"
+                        style={{ color: dark.textSecondary }}
+                      >
+                        {item.desc}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3
-                      className="text-[1rem] font-display font-semibold mb-2 tracking-[-0.01em]"
-                      style={{ color: dark.text }}
-                    >
-                      {item.title}
-                    </h3>
-                    <p
-                      className="text-[14px] leading-[1.7] font-body"
-                      style={{ color: dark.textSecondary }}
-                    >
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
+                </motion.div>
               </motion.div>
             ))}
           </div>
@@ -728,10 +831,32 @@ export default function LandingPage() {
           FINAL CTA — Dark
           ================================================================ */}
       <section style={{ background: dark.bg }} className="relative">
-        {/* Ambient gold glow — warmer for CTA */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
-          <div className="w-[600px] h-[400px] bg-[#B89B60]/[0.04] rounded-full blur-[200px] ambient-glow-slow" />
-        </div>
+        {/* Ambient gold glow — warmer for CTA, with parallax + pulse */}
+        <motion.div
+          style={{ y: ctaGlowY }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          aria-hidden="true"
+        >
+          <motion.div
+            animate={{
+              opacity: [0.04, 0.07, 0.04],
+              scale: [1, 1.06, 1],
+            }}
+            transition={{
+              duration: 6,
+              repeat: Infinity,
+              ease: "easeInOut" as const,
+            }}
+            className="w-[600px] h-[400px] bg-[#B89B60] rounded-full blur-[200px]"
+          />
+        </motion.div>
+
+        {/* Second depth layer — subtle emerald glow */}
+        <motion.div
+          style={{ y: layer1Y }}
+          className="absolute top-1/3 left-1/4 w-[300px] h-[300px] bg-emerald-600/[0.02] rounded-full blur-[160px] pointer-events-none"
+          aria-hidden="true"
+        />
 
         {/* Top divider — gold variant */}
         <div className="mx-auto max-w-7xl px-6 lg:px-12">
@@ -746,13 +871,12 @@ export default function LandingPage() {
         </div>
 
         <AnimatedSection className="relative mx-auto max-w-3xl px-6 lg:px-12 py-28 lg:py-40 text-center">
-          <motion.h2
-            variants={fadeUp}
+          <RevealText
+            text={t("ctaTitle")}
+            as="h2"
             className="font-display text-[1.85rem] lg:text-[2.8rem] font-semibold tracking-[-0.03em] mb-7 leading-[1.1]"
             style={{ color: dark.text }}
-          >
-            {t("ctaTitle")}
-          </motion.h2>
+          />
           <motion.p
             variants={fadeUp}
             className="text-[17px] leading-[1.7] max-w-2xl mx-auto mb-14 font-body font-light"
@@ -798,9 +922,7 @@ export default function LandingPage() {
                 className="w-6 h-6 border flex items-center justify-center"
                 style={{ borderColor: `${gold.primary}44` }}
               >
-                <span className="material-symbols-outlined text-[14px]" style={{ color: gold.primary }}>
-                  account_balance
-                </span>
+                <Bank size={14} weight="duotone" style={{ color: gold.primary }} />
               </div>
               <span
                 className="text-[11px] tracking-[0.2em] uppercase font-body"
@@ -867,7 +989,7 @@ export default function LandingPage() {
                     className="w-8 h-8 flex items-center justify-center transition-colors"
                     style={{ color: dark.textMuted }}
                   >
-                    <span className="material-symbols-outlined text-[20px]">close</span>
+                    <X size={20} weight="bold" />
                   </button>
                 </div>
 
@@ -896,9 +1018,7 @@ export default function LandingPage() {
                             : "border-white/[0.06] text-[#5C5C58]"
                         )}
                       >
-                        <span className="material-symbols-outlined text-[20px]">
-                          {roleIcons[role.value] || role.icon}
-                        </span>
+                        {roleIcons[role.value]}
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3
@@ -928,9 +1048,7 @@ export default function LandingPage() {
                         )}
                       >
                         {selectedRole === role.value && (
-                          <span className="material-symbols-outlined text-[#09090B] text-[12px]">
-                            check
-                          </span>
+                          <Check size={12} weight="bold" className="text-[#09090B]" />
                         )}
                       </div>
                     </button>

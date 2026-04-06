@@ -372,3 +372,125 @@ export const modalContent: Variants = {
     transition: { duration: 0.25, ease: [...easeInOut] },
   },
 };
+
+// ============================================================================
+// 10. MULTI-LAYER PARALLAX
+// Creates three parallax layers with different speeds for depth effect.
+// ============================================================================
+
+/**
+ * useMultiLayerParallax -- Creates three depth layers for background parallax.
+ * layer1 (background): slowest, rate 0.05
+ * layer2 (mid): medium, rate 0.15
+ * layer3 (foreground): fastest, rate 0.25
+ */
+export function useMultiLayerParallax() {
+  const { scrollY } = useScroll();
+  const layer1Y = useTransform(scrollY, (v) => v * -0.05);
+  const layer2Y = useTransform(scrollY, (v) => v * -0.15);
+  const layer3Y = useTransform(scrollY, (v) => v * -0.25);
+  return { layer1Y, layer2Y, layer3Y };
+}
+
+// ============================================================================
+// 11. ELEMENT PARALLAX
+// For individual elements based on viewport position (not global scroll).
+// ============================================================================
+
+/**
+ * useElementParallax -- Creates a parallax offset based on the element's
+ * position in the viewport using scroll progress within element bounds.
+ * Returns { ref, y, rotate } motion values.
+ */
+export function useElementParallax(rate: number = 0.1) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [rate * 100, rate * -100]);
+  const rotate = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [rate * 0.5, 0, rate * -0.5]
+  );
+  return { ref, y, rotate };
+}
+
+// ============================================================================
+// 12. FLOATING CARD VARIANT
+// Cards that subtly float and shift on scroll with spring animation.
+// ============================================================================
+
+export const floatingCard: Variants = {
+  hidden: { opacity: 0, y: 40, scale: 0.95 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: "spring",
+      stiffness: 260,
+      damping: 28,
+      mass: 0.9,
+    },
+  },
+};
+
+// ============================================================================
+// 13. SECTION REVEAL VARIANT
+// For section transitions with a smooth clip/overlap effect.
+// ============================================================================
+
+export const sectionReveal: Variants = {
+  hidden: { opacity: 0, y: 60 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.8, ease: [...easeOut] },
+  },
+};
+
+// ============================================================================
+// 14. WORD REVEAL VARIANT
+// Word-by-word text animation with blur effect.
+// ============================================================================
+
+export const wordReveal: Variants = {
+  hidden: { opacity: 0, y: 20, filter: "blur(4px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.5, ease: [...easeOut] },
+  },
+};
+
+export const wordRevealContainer: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.06,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+// ============================================================================
+// 15. SCROLL-LINKED LINE ANIMATION
+// For connecting lines that animate their scaleX based on scroll progress.
+// ============================================================================
+
+/**
+ * useScrollLinkedLine -- Returns ref and scaleX motion value that
+ * animates from 0 to 1 as the element scrolls through the viewport.
+ */
+export function useScrollLinkedLine() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.8", "end 0.3"],
+  });
+  const scaleX = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  return { ref: ref, scaleX };
+}
